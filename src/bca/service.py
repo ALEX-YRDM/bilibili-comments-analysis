@@ -142,7 +142,7 @@ async def classify_target(
             impl = OpenAICompatProvider(
                 api_key=key,
                 base_url=os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com"),
-                model=os.getenv("DEEPSEEK_MODEL", "deepseek-chat"),
+                model=os.getenv("DEEPSEEK_MODEL", "deepseek-flash"),
             )
         elif provider == "ollama":
             impl = OpenAICompatProvider(

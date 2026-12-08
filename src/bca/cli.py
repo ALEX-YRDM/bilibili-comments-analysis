@@ -590,7 +590,7 @@ def classify(
                 base_url = base_url or os.getenv(
                     "DEEPSEEK_BASE_URL", "https://api.deepseek.com"
                 )
-                model = model or os.getenv("DEEPSEEK_MODEL", "deepseek-chat")
+                model = model or os.getenv("DEEPSEEK_MODEL", "deepseek-flash")
             elif provider == "ollama":
                 api_key = api_key or "ollama"
                 base_url = base_url or "http://localhost:11434/v1"
@@ -602,7 +602,7 @@ def classify(
                     or os.getenv("DEEPSEEK_API_KEY")
                 )
                 base_url = base_url or os.getenv("OPENAI_BASE_URL") or "https://api.deepseek.com"
-                model = model or "deepseek-chat"
+                model = model or "deepseek-flash"
             if not api_key:
                 err_console.print(
                     "[red]没有 API key：在 .env 里设置 DEEPSEEK_API_KEY，"
@@ -628,7 +628,7 @@ def classify(
                 impl = OpenAICompatProvider(
                     api_key=api_key or "",
                     base_url=base_url or "https://api.deepseek.com",
-                    model=model or "deepseek-chat",
+                    model=model or "deepseek-flash",
                     json_mode=json_mode,
                 )
             return await run_classification(

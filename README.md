@@ -259,4 +259,6 @@ uv run ruff check .
 
 ## License
 
-仅供个人学习/研究使用；请遵守 B 站用户协议与相关法律法规。
+[MIT](LICENSE) © 2026 yrdm
+
+第三方资源（ECharts、地图数据等）按各自许可证；详见 [`src/bca/report/assets/README.md`](src/bca/report/assets/README.md)。

@@ -17,6 +17,7 @@ dependencies = [
 [project.optional-dependencies]
 llm = ["openai>=1.40"]
 export = ["playwright>=1.45"]
+ui = ["fastapi>=0.115", "uvicorn>=0.30"]
 dev = [
     "pytest>=8",
     "pytest-asyncio>=0.23",

@@ -279,17 +279,17 @@
       <div class="stance-track" role="img" aria-label="评论立场构成">
         {% if report.stance.white > 0 %}
         <div class="seg s-support" style="flex: {{ report.stance.white_ratio }} 1 0" title="白 {{ report.stance.white }} 条">
-          {% if report.stance.white_ratio >= 0.08 %}白 {{ report.stance.white_ratio|pct }}{% endif %}
+          {% if report.stance.white_ratio >= 0.15 %}白 {{ report.stance.white_ratio|pct }}{% endif %}
         </div>
         {% endif %}
         {% if report.stance.grey > 0 %}
         <div class="seg s-grey" style="flex: {{ report.stance.grey_ratio }} 1 0" title="灰 {{ report.stance.grey }} 条">
-          {% if report.stance.grey_ratio >= 0.08 %}灰 {{ report.stance.grey_ratio|pct }}{% endif %}
+          {% if report.stance.grey_ratio >= 0.15 %}灰 {{ report.stance.grey_ratio|pct }}{% endif %}
         </div>
         {% endif %}
         {% if report.stance.black > 0 %}
         <div class="seg s-oppose" style="flex: {{ report.stance.black_ratio }} 1 0" title="黑 {{ report.stance.black }} 条">
-          {% if report.stance.black_ratio >= 0.08 %}黑 {{ report.stance.black_ratio|pct }}{% endif %}
+          {% if report.stance.black_ratio >= 0.15 %}黑 {{ report.stance.black_ratio|pct }}{% endif %}
         </div>
         {% endif %}
       </div>
@@ -448,7 +448,7 @@
       </div>
       {% if report.location.world_map %}
       <div id="world-map" class="chart tall" role="img" aria-label="世界各国家/地区评论条数地图"></div>
-      <p class="small muted mt8">仅显示海外国家/地区；中国各省在左侧地图中展示。</p>
+      <p class="small muted mt8">仅显示海外国家/地区；世界地图上不易辨认的国家/地区用橙色圆点标出，悬停查看。中国各省在左侧地图中展示。</p>
       {% else %}
       <div class="empty">没有海外属地样本。</div>
       {% endif %}
@@ -536,7 +536,7 @@
         {% for s in report.users.sex %}
           {% if s.count > 0 %}
           <div class="seg {{ sex_colors[loop.index0 % 4] }}" style="width: {{ (s.share * 100)|round(2) }}%" title="{{ s.name }} {{ s.share|pct }}（{{ s.count|num }} 条）">
-            {% if s.share >= 0.08 %}{{ s.name }} {{ s.share|pct }}{% endif %}
+            {% if s.share >= 0.15 %}{{ s.name }} {{ s.share|pct }}{% endif %}
           </div>
           {% endif %}
         {% endfor %}
@@ -847,6 +847,31 @@ function escapeHtml(value) {
   echarts.registerMap("china", CHINA_GEO);
   echarts.registerMap("world", WORLD_GEO);
 
+  // Some countries/regions are hard to see at world scale; the scatter
+  // overlay gives every data point a visible, hoverable dot.
+  const COUNTRY_COORDS = {
+    "United States": [-98.5, 39.8], "Japan": [138.2, 36.2], "Korea": [127.8, 35.9],
+    "Dem. Rep. Korea": [127.5, 40.0], "United Kingdom": [-3.4, 55.4],
+    "France": [2.2, 46.2], "Germany": [10.4, 51.2], "Italy": [12.6, 41.9],
+    "Spain": [-3.7, 40.4], "Portugal": [-8.2, 39.4], "Netherlands": [5.3, 52.1],
+    "Belgium": [4.5, 50.5], "Switzerland": [8.2, 46.8], "Sweden": [15.6, 60.1],
+    "Norway": [8.5, 60.5], "Denmark": [10.0, 56.0], "Finland": [25.7, 61.9],
+    "Poland": [19.1, 51.9], "Russia": [90.0, 61.5], "Ukraine": [31.2, 48.4],
+    "Turkey": [35.2, 39.0], "Israel": [34.9, 31.0], "Saudi Arabia": [45.1, 23.9],
+    "United Arab Emirates": [53.8, 23.4], "Qatar": [51.2, 25.3],
+    "India": [78.9, 20.6], "Pakistan": [69.3, 30.4], "Bangladesh": [90.4, 23.7],
+    "Sri Lanka": [80.8, 7.9], "Nepal": [84.1, 28.4], "Thailand": [100.9, 15.9],
+    "Vietnam": [108.3, 14.1], "Laos": [102.5, 19.9], "Cambodia": [104.9, 12.6],
+    "Myanmar": [96.0, 21.9], "Malaysia": [101.7, 3.1], "Singapore": [103.8, 1.35],
+    "Indonesia": [113.9, -0.8], "Philippines": [121.8, 12.9],
+    "Australia": [133.8, -25.3], "New Zealand": [174.9, -40.9],
+    "Canada": [-106.3, 56.1], "Mexico": [-102.6, 23.6], "Brazil": [-51.9, -14.2],
+    "Argentina": [-63.6, -38.4], "Chile": [-71.5, -35.7], "Peru": [-75.0, -9.2],
+    "Colombia": [-74.3, 4.6], "South Africa": [22.9, -30.6], "Egypt": [30.8, 26.8],
+    "Nigeria": [8.7, 9.1], "Kenya": [37.9, 0.0], "Morocco": [-7.1, 31.8],
+    "Kazakhstan": [66.9, 48.0], "Mongolia": [103.8, 46.9]
+  };
+
   const root = document.documentElement;
   const charts = [];
   const fmt = new Intl.NumberFormat("zh-CN");
@@ -1001,6 +1026,95 @@ function escapeHtml(value) {
     };
   }
 
+  function worldMapOption(data, p) {
+    const metric = mapMetric;
+    const values = data.map(function (d) { return Number(d[metric] || 0); });
+    const max = Math.max.apply(null, [1].concat(values));
+
+    const mapData = data.map(function (d) {
+      return {
+        name: d.name,
+        value: Number(d[metric] || 0),
+        users: Number(d.users || 0),
+        comments: Number(d.value || 0),
+        zhLabel: d.label
+      };
+    });
+    const scatterData = data.map(function (d) {
+      const center = COUNTRY_COORDS[d.name];
+      if (!center) return null;
+      return {
+        name: d.name,
+        value: [center[0], center[1], Number(d[metric] || 0)],
+        users: Number(d.users || 0),
+        comments: Number(d.value || 0),
+        zhLabel: d.label
+      };
+    }).filter(Boolean);
+
+    return {
+      geo: {
+        map: "world", roam: false, zoom: 0.95,
+        left: 0, right: 0, top: 10, bottom: 10,
+        silent: true,
+        itemStyle: { areaColor: "transparent", borderColor: "transparent" },
+        emphasis: { disabled: true },
+        select: { disabled: true }
+      },
+      tooltip: {
+        trigger: "item",
+        backgroundColor: p.surface, borderColor: p.border, textStyle: { color: p.ink },
+        formatter: function (params) {
+          const d = params.data || {};
+          const label = d.zhLabel || d.label || params.name;
+          const comments = d.comments != null
+            ? d.comments
+            : (params.seriesType === "scatter" ? d.value[2] : d.value);
+          return "<b>" + escapeHtml(label) + "</b><br/>评论 " +
+            fmt.format(Number(comments || 0)) + " 条 · 人数 " +
+            fmt.format(Number(d.users || 0));
+        }
+      },
+      visualMap: {
+        min: 0, max: max, left: 10, bottom: 8, calculable: true,
+        itemWidth: 12, itemHeight: 96, text: ["高", "低"],
+        textStyle: { color: p.ink2 },
+        inRange: { color: p.blues },
+        seriesIndex: 0
+      },
+      series: [
+        {
+          type: "map", map: "world", geoIndex: 0,
+          label: { show: false },
+          itemStyle: { areaColor: p.surface2, borderColor: p.border, borderWidth: 0.6 },
+          emphasis: {
+            label: { show: true, color: p.ink, fontSize: 11 },
+            itemStyle: { areaColor: p.series2 }
+          },
+          select: { disabled: true },
+          data: mapData
+        },
+        {
+          type: "scatter", coordinateSystem: "geo", data: scatterData,
+          symbolSize: function (val) {
+            const value = Number(val[2] || 0);
+            return Math.max(7, Math.min(26, 7 + Math.sqrt(value) * 3));
+          },
+          itemStyle: { color: p.series2, borderColor: p.surface, borderWidth: 2 },
+          label: {
+            show: true, position: "right",
+            formatter: function (params) { return params.data.zhLabel; },
+            fontSize: 9, color: p.ink,
+            textBorderColor: p.surface, textBorderWidth: 2
+          },
+          labelLayout: { hideOverlap: true },
+          emphasis: { scale: 1.35 },
+          z: 3
+        }
+      ]
+    };
+  }
+
   function renderChina() {
     if (!REPORT.location.china_map.length) return;
     mount("china-map", mapOption(REPORT.location.china_map, "china", P(), 1.15, true));
@@ -1008,7 +1122,7 @@ function escapeHtml(value) {
 
   function renderWorld() {
     if (!REPORT.location.world_map.length) return;
-    mount("world-map", mapOption(REPORT.location.world_map, "world", P(), 0.95, false));
+    mount("world-map", worldMapOption(REPORT.location.world_map, P()));
   }
 
   function renderWords() {

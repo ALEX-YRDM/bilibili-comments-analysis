@@ -863,6 +863,40 @@ def watch(
 
 
 @app.command()
+def serve(
+    host: str = typer.Option("127.0.0.1", "--host", help="监听地址；默认仅本机。"),
+    port: int = typer.Option(8765, "--port", help="监听端口。"),
+    db: Path | None = typer.Option(None, "--db", help="SQLite 路径。"),
+    open_: bool = typer.Option(False, "--open", help="启动后自动打开浏览器。"),
+) -> None:
+    """启动本地 Web UI。"""
+    try:
+        import uvicorn
+
+        from bca.ui.app import create_app
+    except ImportError as exc:
+        err_console.print("[red]需要安装 UI 依赖：uv sync --extra ui[/]")
+        raise typer.Exit(1) from exc
+
+    db_path = db or default_db_path()
+    app = create_app(db_path)
+    display_host = "127.0.0.1" if host in {"0.0.0.0", "::"} else host
+    url = f"http://{display_host}:{port}"
+    if host not in {"127.0.0.1", "localhost", "::1"}:
+        err_console.print(
+            "[yellow]警告：UI 没有登录鉴权，建议只监听 127.0.0.1，"
+            "不要直接暴露到公网。[/]"
+        )
+    console.print(f"[green]Web UI[/]：{url}")
+    console.print(f"数据库：{db_path}（Ctrl+C 停止）")
+    if open_:
+        import threading
+
+        threading.Timer(1.0, lambda: webbrowser.open(url)).start()
+    uvicorn.run(app, host=host, port=port, log_level="info")
+
+
+@app.command()
 def version() -> None:
     from bca import __version__
 

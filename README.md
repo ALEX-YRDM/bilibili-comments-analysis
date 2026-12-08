@@ -32,10 +32,10 @@ cp .env.example .env
 # 编辑 .env，填入 BILI_COOKIE（整条浏览器 Cookie 最好）
 ```
 
-要导出 PNG/PDF，再装 Playwright；要接 DeepSeek，再装 openai：
+要导出 PNG/PDF、接 DeepSeek、用 Web UI，再装对应 extras：
 
 ```bash
-uv sync --extra dev --extra export --extra llm
+uv sync --extra dev --extra export --extra llm --extra ui
 uv run playwright install chromium
 ```
 
@@ -53,6 +53,9 @@ uv run bca whoami
 uv run python scripts/seed_demo.py
 uv run bca classify 11:999 --db data/demo.db --provider mock
 uv run bca report 11:999 --db data/demo.db --out out/demo.html --png --open
+
+# 或者直接开 Web UI
+uv run bca serve --db data/demo.db --open
 ```
 
 本地已生成的 `out/demo-stance.html` / `out/demo-stance.png` 就是这套流程的示例（`out/` 不进 git）。
@@ -159,6 +162,27 @@ uv run bca correct 326368420416 --clear --db data/bca.db
 报告会展示黑白灰比例、极化指数、争议度、立场地图、立场时间线、高频标签、白/黑代表评论。
 AI 标注有误差，低置信度评论请结合原文；`bca correct` 可修正。
 
+### Web UI
+
+```bash
+uv run bca serve --db data/bca.db --open
+# 默认 http://127.0.0.1:8765
+```
+
+UI 里可以：
+
+- 输入 URL 抓取（高级选项：条数、排序、深度、子评论上限、速率）
+- 查看已抓目标
+- 估算/执行黑白灰分类（DeepSeek / Mock / Ollama）
+- 生成 HTML + PNG/PDF 报告，并在页面内预览
+
+说明：
+
+- UI **只监听 127.0.0.1**，没有登录鉴权，不要直接暴露到公网。
+- Cookie 和 API key 不在 UI 里填写；改 `.env` 后需要重启 `bca serve`。
+- 没有 Cookie 时抓取仍可用，但 IP 属地会缺失；没有 DeepSeek key 时可以先用 Mock 看流程。
+- 生成的文件在 `out/ui/`，报告 HTML 是自包含的。
+
 ### 查看已抓目标
 
 ```bash
@@ -200,7 +224,7 @@ uv run ruff check .
 
 - **概览**：评论总数、根/子评论、去重评论者、IP 覆盖率、平均长度、复读占比
 - **立场**：黑白灰比例、极化指数/争议度、立场地图、立场时间线、白/黑代表评论
-- **地域**：中国省图 + 世界地图，条数/人数切换；省份/海外 Top 表
+- **地域**：中国省图 + 世界地图，条数/人数切换；世界地图上不易辨认的国家/地区用橙色圆点标出；省份/海外 Top 表
 - **热词**：jieba 分词词云 + 精确计数表；表情/emoji 统计
 - **用户成分**：等级、性别、大会员、官方认证、粉丝牌 Top、UP 主互动
 - **时间线**：按小时/天聚合的根/子评论堆叠面积图；峰值
@@ -215,7 +239,7 @@ uv run ruff check .
 - **M1** 抓取底座：WBI、目标解析、根/子评论、SQLite、断点、CLI ✅
 - **M2** 统计与报告：IP 地图、热词、用户成分、时间线、HTML + PNG/PDF ✅
 - **M3** LLM 分类：DeepSeek 批量、缓存、人工修正、黑白灰、立场地图/时间线 ✅
-- **M4** 增量与增强：基础 watch ✅；近似复读/水军、议题聚类、两次快照对比待做
+- **M4** 增量与增强：基础 watch ✅；Web UI ✅；近似复读/水军、议题聚类、两次快照对比待做
 
 ## 接口与限制
 

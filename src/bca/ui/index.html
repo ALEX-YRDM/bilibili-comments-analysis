@@ -1,0 +1,751 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>评论区透视镜</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f6f7f9;
+    --card: #ffffff;
+    --card-2: #f3f4f6;
+    --text: #191919;
+    --muted: #666666;
+    --border: rgba(11, 11, 11, 0.10);
+    --accent: #fb7299;
+    --accent-hover: #e85f88;
+    --accent-ink: #ffffff;
+    --green: #0aac23;
+    --yellow: #a86a00;
+    --red: #dc3c3d;
+    --shadow: 0 1px 2px rgba(11, 11, 11, 0.04), 0 10px 30px rgba(11, 11, 11, 0.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #0b0b0b;
+      --card: #191919;
+      --card-2: #232323;
+      --text: #efefef;
+      --muted: #9c9c9c;
+      --border: rgba(255, 255, 255, 0.10);
+      --accent: #ff9fbe;
+      --accent-hover: #f58aae;
+      --accent-ink: #1a1a1a;
+      --green: #53c556;
+      --yellow: #fbb315;
+      --red: #eb6263;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0b0b0b;
+    --card: #191919;
+    --card-2: #232323;
+    --text: #efefef;
+    --muted: #9c9c9c;
+    --border: rgba(255, 255, 255, 0.10);
+    --accent: #ff9fbe;
+    --accent-hover: #f58aae;
+    --accent-ink: #1a1a1a;
+    --green: #53c556;
+    --yellow: #fbb315;
+    --red: #eb6263;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 30px rgba(0, 0, 0, 0.25);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.65 system-ui, -apple-system, "Segoe UI", "PingFang SC", "Noto Sans SC", sans-serif;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 20px 60px; }
+
+  .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 18px; }
+  .brand h1 { font-size: 26px; line-height: 1.2; margin: 0; letter-spacing: -0.01em; }
+  .brand p { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
+  .top-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+  .badges { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .badge {
+    font-size: 11.5px; padding: 4px 8px; border-radius: 999px;
+    background: var(--card-2); color: var(--muted);
+    border: 1px solid var(--border); max-width: 360px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .badge.ok { color: var(--green); }
+  .badge.warn { color: var(--yellow); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; padding: 18px 20px; box-shadow: var(--shadow);
+    min-width: 0;
+  }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+  .card h2 { font-size: 16px; margin: 0; font-weight: 650; }
+  .card h3 { font-size: 13px; margin: 0 0 8px; color: var(--muted); font-weight: 600; }
+
+  input, select, button { font: inherit; }
+  input:not([type="checkbox"]), select {
+    background: var(--card-2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 10px;
+    padding: 9px 11px; outline: none; min-width: 0;
+  }
+  input:not([type="checkbox"]):focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(251, 114, 153, 0.18);
+  }
+  button {
+    background: var(--card); color: var(--text);
+    border: 1px solid var(--border); border-radius: 10px;
+    padding: 9px 14px; cursor: pointer; white-space: nowrap;
+  }
+  button:hover { background: var(--card-2); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 650; }
+  button.primary:hover { background: var(--accent-hover); }
+  button.ghost { background: transparent; }
+
+  .fetch-row { display: flex; gap: 10px; align-items: center; margin-top: 4px; }
+  .fetch-row input { flex: 1; }
+  .advanced { margin-top: 10px; }
+  .advanced summary { cursor: pointer; color: var(--muted); font-size: 13px; user-select: none; }
+  .options { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+  .field label { display: block; font-size: 11.5px; color: var(--muted); margin-bottom: 4px; }
+  .field input, .field select { width: 100%; }
+
+  .grid { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr); gap: 16px; margin-top: 16px; }
+  .targets { display: flex; flex-direction: column; gap: 8px; max-height: 470px; overflow: auto; padding-right: 2px; }
+  .target {
+    width: 100%; text-align: left; background: var(--card);
+    border: 1px solid var(--border); border-radius: 12px;
+    padding: 10px 12px; cursor: pointer;
+  }
+  .target:hover { background: var(--card-2); }
+  .target.selected { border-color: var(--accent); background: rgba(251, 114, 153, 0.08); }
+  .t-title { font-weight: 600; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .t-meta { font-size: 11.5px; color: var(--muted); margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .selected-box { background: var(--card-2); border-radius: 12px; padding: 12px; margin: 2px 0 4px; }
+  .s-title { font-weight: 600; font-size: 14px; }
+  .s-meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  .action-block { border-top: 1px solid var(--border); padding-top: 14px; margin-top: 14px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .row > input, .row > select { flex: 1 1 110px; }
+  .row.tight > * { flex: 0 0 auto; }
+  .check { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+  .hint { font-size: 12px; color: var(--muted); margin: 8px 0 0; line-height: 1.55; }
+  .hint.status-error { color: var(--red); }
+  .empty { color: var(--muted); font-size: 13px; padding: 18px 0; text-align: center; }
+
+  .progress-track { height: 10px; background: var(--card-2); border-radius: 999px; overflow: hidden; margin-top: 2px; }
+  .progress-bar { height: 100%; width: 0; background: var(--accent); transition: width 0.3s ease; }
+  .progress-bar.indeterminate { width: 35%; animation: slide 1.2s infinite ease-in-out; }
+  @keyframes slide { 0% { margin-left: -35%; } 100% { margin-left: 100%; } }
+  .log {
+    background: var(--card-2); border-radius: 10px; padding: 10px;
+    max-height: 160px; overflow: auto; margin: 10px 0 0;
+    font: 12px/1.65 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--muted); white-space: pre-wrap;
+  }
+  .report-frame {
+    width: 100%; height: 820px; border: 1px solid var(--border);
+    border-radius: 12px; background: #ffffff; margin-top: 8px;
+  }
+  .link-btn {
+    font-size: 12.5px; color: var(--accent); text-decoration: none;
+    border: 1px solid var(--border); border-radius: 8px; padding: 5px 9px;
+    white-space: nowrap;
+  }
+  .link-btn:hover { background: var(--card-2); text-decoration: none; }
+  .small-btn { padding: 4px 9px; font-size: 12px; }
+  .footer { margin-top: 26px; color: var(--muted); font-size: 12px; text-align: center; }
+  .toast {
+    position: fixed; right: 20px; bottom: 20px; z-index: 20;
+    background: var(--text); color: var(--bg); padding: 10px 14px;
+    border-radius: 10px; font-size: 13px; max-width: 360px;
+    opacity: 0; transform: translateY(8px); transition: 0.2s; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  @media (max-width: 900px) {
+    .top { flex-direction: column; }
+    .top-right { justify-content: flex-start; }
+    .grid { grid-template-columns: 1fr; }
+    .options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .fetch-row { flex-direction: column; align-items: stretch; }
+    .report-frame { height: 600px; }
+    .brand h1 { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <h1>评论区透视镜</h1>
+      <p>B 站视频 / 动态评论成分分析 · 本地工具</p>
+    </div>
+    <div class="top-right">
+      <div class="badges" id="badges"></div>
+      <button id="theme-toggle" class="ghost" type="button">深色</button>
+    </div>
+  </header>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>抓取</h2>
+      <span class="hint" style="margin:0">同一个链接重复抓取会更新数据，不会重复插入</span>
+    </div>
+    <div class="fetch-row">
+      <input id="url" placeholder="粘贴视频/动态链接，例如 https://t.bilibili.com/... 或 bilibili.com/video/BV..." autocomplete="off" />
+      <button id="fetch-btn" class="primary" type="button">开始抓取</button>
+    </div>
+    <details class="advanced">
+      <summary>高级选项</summary>
+      <div class="options">
+        <div class="field"><label>根评论上限</label><input id="limit" type="number" min="0" value="2000" /></div>
+        <div class="field"><label>排序</label><select id="mode"><option value="hot">最热</option><option value="time">最新</option></select></div>
+        <div class="field"><label>深度</label><input id="depth" type="number" min="1" value="1" /></div>
+        <div class="field"><label>每 root 子评论上限</label><input id="reply-cap" type="number" min="0" value="100" /></div>
+        <div class="field"><label>子评论总上限</label><input id="reply-limit" type="number" min="0" value="2000" /></div>
+        <div class="field"><label>请求速率 / 秒</label><input id="rate" type="number" min="0.1" step="0.1" value="1.0" /></div>
+      </div>
+      <p class="hint">深度 ≥2 才会抓子评论；增量跟踪建议排序选“最新”。</p>
+    </details>
+    <p class="hint" id="config-hint"></p>
+  </section>
+
+  <div class="grid">
+    <section class="card">
+      <div class="card-head">
+        <h2>已抓取目标</h2>
+        <button id="refresh-btn" class="ghost" type="button">刷新</button>
+      </div>
+      <div id="targets" class="targets"><div class="empty">加载中…</div></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>分析</h2>
+        <span class="hint" id="selected-hint" style="margin:0"></span>
+      </div>
+      <div id="selected-box" class="selected-box">先在左侧选择一个目标</div>
+
+      <div class="action-block">
+        <h3>黑白灰分类</h3>
+        <div class="row">
+          <select id="provider">
+            <option value="deepseek">DeepSeek</option>
+            <option value="mock">Mock（演示，不调用 API）</option>
+            <option value="ollama">Ollama（本地）</option>
+          </select>
+          <select id="order">
+            <option value="likes">按点赞</option>
+            <option value="time">按时间</option>
+            <option value="random">随机抽样</option>
+          </select>
+          <input id="classify-limit" type="number" min="0" value="0" placeholder="0=全部" />
+        </div>
+        <div class="row tight" style="margin-top:8px">
+          <label class="check"><input id="force" type="checkbox" /> 忽略缓存</label>
+          <button id="dry-run-btn" class="ghost" type="button">估算成本</button>
+          <button id="classify-btn" class="primary" type="button">开始分类</button>
+        </div>
+        <p class="hint">分类只发送评论文本（含父评论上下文），不发送昵称/mid。</p>
+      </div>
+
+      <div class="action-block">
+        <h3>生成报告</h3>
+        <input id="report-title" placeholder="报告标题（可选）" style="width:100%" />
+        <div class="row tight" style="margin-top:8px">
+          <label class="check"><input id="anonymize" type="checkbox" /> 匿名化昵称</label>
+          <label class="check"><input id="png" type="checkbox" checked /> PNG 长图</label>
+          <label class="check"><input id="pdf" type="checkbox" /> PDF</label>
+        </div>
+        <div class="row tight" style="margin-top:8px">
+          <button id="report-btn" class="primary" type="button">生成报告</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section class="card" id="progress-card" hidden style="margin-top:16px">
+    <div class="card-head">
+      <h2 id="job-title">任务</h2>
+      <div class="row tight" style="gap:8px">
+        <span id="job-status" class="hint" style="margin:0"></span>
+        <button id="cancel-btn" class="ghost small-btn" type="button" hidden>取消</button>
+      </div>
+    </div>
+    <div class="progress-track"><div id="progress-bar" class="progress-bar"></div></div>
+    <p id="job-message" class="hint" aria-live="polite"></p>
+    <pre id="job-log" class="log" aria-live="polite"></pre>
+  </section>
+
+  <section class="card" id="report-card" hidden style="margin-top:16px">
+    <div class="card-head">
+      <h2>报告</h2>
+      <div id="report-links" class="row tight"></div>
+    </div>
+    <p id="report-warnings" class="hint status-error"></p>
+    <iframe id="report-frame" class="report-frame" title="报告预览"></iframe>
+  </section>
+
+  <footer class="footer">
+    本地工具，默认只监听 127.0.0.1 · 修改 .env 后需重启 <code>bca serve</code>
+  </footer>
+</div>
+<div id="toast" class="toast"></div>
+
+<script>
+const $ = function (id) { return document.getElementById(id); };
+const fmt = new Intl.NumberFormat("zh-CN");
+const state = {
+  config: null,
+  targets: [],
+  selected: null,
+  activeJob: null,
+  pollToken: 0,
+  lastMessage: ""
+};
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text != null) node.textContent = String(text);
+  return node;
+}
+
+function num(id) {
+  const value = Number($(id).value);
+  return Number.isFinite(value) ? value : 0;
+}
+
+function fmtTs(ts) {
+  if (!ts) return "-";
+  return new Date(ts * 1000).toLocaleString("zh-CN", { hour12: false });
+}
+
+async function api(path, options) {
+  const response = await fetch(path, options);
+  const text = await response.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch (err) { data = null; }
+  if (!response.ok) {
+    const message = data && data.detail ? data.detail : (text || response.statusText);
+    throw new Error(message);
+  }
+  return data;
+}
+
+function post(path, body) {
+  return api(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+}
+
+let toastTimer = null;
+function toast(message) {
+  const node = $("toast");
+  node.textContent = message;
+  node.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { node.classList.remove("show"); }, 2800);
+}
+
+function setBusy(busy) {
+  ["fetch-btn", "dry-run-btn", "classify-btn", "report-btn"].forEach(function (id) {
+    const button = $(id);
+    if (button) button.disabled = busy || (id !== "fetch-btn" && !state.selected);
+  });
+}
+
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  try { localStorage.setItem("bca-ui-theme", theme); } catch (err) {}
+  $("theme-toggle").textContent = theme === "dark" ? "浅色" : "深色";
+}
+
+(function initTheme() {
+  let stored = null;
+  try { stored = localStorage.getItem("bca-ui-theme"); } catch (err) {}
+  if (stored === "light" || stored === "dark") {
+    applyTheme(stored);
+  } else {
+    const dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    $("theme-toggle").textContent = dark ? "浅色" : "深色";
+  }
+})();
+
+$("theme-toggle").addEventListener("click", function () {
+  const current = document.documentElement.dataset.theme ||
+    (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  applyTheme(current === "dark" ? "light" : "dark");
+});
+
+async function loadConfig() {
+  try {
+    const config = await api("/api/config");
+    state.config = config;
+    const badges = $("badges");
+    badges.textContent = "";
+    badges.append(el("span", "badge", "DB: " + config.db_path));
+    badges.append(el("span", "badge " + (config.has_cookie ? "ok" : "warn"),
+      config.has_cookie ? "Cookie 已配置" : "Cookie 未配置"));
+    badges.append(el("span", "badge " + (config.has_llm_key ? "ok" : "warn"),
+      config.has_llm_key ? "LLM key 已配置" : "LLM key 未配置"));
+    const hints = [];
+    if (!config.has_cookie) {
+      hints.push("未配置 BILI_COOKIE：抓取可用，但 IP 属地会缺失；在 .env 配置后重启 bca serve。");
+    }
+    if (!config.has_llm_key) {
+      hints.push("未配置 DEEPSEEK_API_KEY：可先用 Mock 跑通流程；在 .env 配置后重启 bca serve。");
+    }
+    if (!config.has_playwright) {
+      hints.push("未安装 Playwright：报告 HTML 正常，PNG/PDF 会提示失败。");
+    }
+    $("config-hint").textContent = hints.join(" ");
+  } catch (err) {
+    $("config-hint").textContent = "读取配置失败：" + err.message;
+  }
+}
+
+function renderTargets() {
+  const box = $("targets");
+  box.textContent = "";
+  if (!state.targets.length) {
+    box.append(el("div", "empty", "还没有目标，先在上方抓取一个链接。"));
+    return;
+  }
+  state.targets.forEach(function (target) {
+    const button = el("button", "target");
+    button.type = "button";
+    if (state.selected && state.selected.type === target.type && state.selected.oid === target.oid) {
+      button.classList.add("selected");
+    }
+    button.append(el("div", "t-title", target.title || "(无标题)"));
+    button.append(el("div", "t-meta",
+      target.type + ":" + target.oid + " · " + (target.author_name || "未知作者") +
+      " · 根 " + fmt.format(target.root_count) + " · 子 " + fmt.format(target.reply_count) +
+      " · " + fmtTs(target.last_updated_at)));
+    button.addEventListener("click", function () { selectTarget(target); });
+    box.append(button);
+  });
+}
+
+function renderSelected(target) {
+  const box = $("selected-box");
+  box.textContent = "";
+  const has = !!target;
+  $("selected-hint").textContent = has ? target.type + ":" + target.oid : "";
+  setBusy(!!state.activeJob);
+  if (!has) {
+    box.append(el("div", "empty", "先在左侧选择一个目标"));
+    return;
+  }
+  box.append(el("div", "s-title", target.title || "(无标题)"));
+  box.append(el("div", "s-meta",
+    (target.author_name || "未知作者") +
+    " · 根 " + fmt.format(target.root_count || 0) +
+    " · 子 " + fmt.format(target.reply_count || 0) +
+    " · 已分类 " + fmt.format(target.classified || 0)));
+  if (target.latest_run) {
+    box.append(el("div", "s-meta",
+      "最近抓取：" + target.latest_run.mode +
+      " · " + (target.latest_run.complete ? "完整" : "未完整") +
+      " · " + fmtTs(target.latest_run.finished_at)));
+  }
+}
+
+async function loadTargets() {
+  try {
+    state.targets = await api("/api/targets");
+    if (state.selected) {
+      const match = state.targets.find(function (target) {
+        return target.type === state.selected.type && target.oid === state.selected.oid;
+      });
+      if (!match) {
+        state.selected = null;
+        renderSelected(null);
+      } else {
+        state.selected = match;
+      }
+    }
+    renderTargets();
+  } catch (err) {
+    const box = $("targets");
+    box.textContent = "";
+    box.append(el("div", "empty", "加载失败：" + err.message));
+  }
+}
+
+async function selectTarget(target) {
+  state.selected = target;
+  $("report-title").value = "";
+  $("report-title").placeholder = target.title || "报告标题（可选）";
+  renderTargets();
+  renderSelected(target);
+  try {
+    const detail = await api("/api/targets/" + target.type + "/" + target.oid);
+    if (!state.selected || state.selected.type !== target.type || state.selected.oid !== target.oid) return;
+    state.selected = Object.assign({}, target, detail);
+    renderSelected(state.selected);
+  } catch (err) {
+    // Keep the list-level target if detail fails (e.g. deleted).
+  }
+}
+
+function appendLog(message) {
+  const log = $("job-log");
+  const line = new Date().toLocaleTimeString("zh-CN", { hour12: false }) + "  " + message;
+  log.textContent += (log.textContent ? "\n" : "") + line;
+  const lines = log.textContent.split("\n");
+  if (lines.length > 80) log.textContent = lines.slice(-80).join("\n");
+  log.scrollTop = log.scrollHeight;
+}
+
+function updateProgress(job) {
+  const bar = $("progress-bar");
+  if (job.progress == null) {
+    bar.classList.add("indeterminate");
+    bar.style.width = "";
+  } else {
+    bar.classList.remove("indeterminate");
+    bar.style.width = Math.max(0, Math.min(100, job.progress * 100)) + "%";
+  }
+  $("job-status").textContent =
+    job.status === "running" ? "运行中" :
+    job.status === "queued" ? "排队" :
+    job.status === "done" ? "完成" : "错误";
+  $("job-status").className = "hint" + (job.status === "error" ? " status-error" : "");
+  $("job-message").textContent = job.message || "";
+}
+
+function showError(message, job) {
+  $("progress-card").hidden = false;
+  $("job-status").textContent = "错误";
+  $("job-status").className = "hint status-error";
+  $("job-message").textContent = message;
+  appendLog("错误：" + message);
+  toast(message);
+  state.activeJob = null;
+  setBusy(false);
+  $("cancel-btn").hidden = true;
+  if (job) updateProgress(job);
+}
+
+async function cancelJob() {
+  if (!state.activeJob) return;
+  const jobId = state.activeJob;
+  state.activeJob = null;
+  state.pollToken += 1;
+  try {
+    await post("/api/jobs/" + jobId + "/cancel", {});
+  } catch (err) {
+    toast(err.message);
+  }
+  setBusy(false);
+  $("cancel-btn").hidden = true;
+  $("job-status").textContent = "已取消";
+  $("job-status").className = "hint";
+  appendLog("已取消");
+}
+
+function watchJob(jobId, kind) {
+  state.activeJob = jobId;
+  state.lastMessage = "";
+  state.pollToken += 1;
+  const token = state.pollToken;
+  $("progress-card").hidden = false;
+  $("job-title").textContent =
+    kind === "fetch" ? "抓取任务" : kind === "classify" ? "分类任务" : "报告任务";
+  $("job-status").textContent = "运行中";
+  $("job-status").className = "hint";
+  $("progress-bar").style.width = "0%";
+  $("progress-bar").classList.remove("indeterminate");
+  $("job-message").textContent = "";
+  $("job-log").textContent = "";
+  $("cancel-btn").hidden = false;
+  setBusy(true);
+
+  async function tick() {
+    if (state.pollToken !== token) return;
+    try {
+      const job = await api("/api/jobs/" + jobId);
+      if (state.pollToken !== token) return;
+      if (job.message && job.message !== state.lastMessage) {
+        state.lastMessage = job.message;
+        appendLog(job.message);
+      }
+      updateProgress(job);
+      if (job.status === "queued" || job.status === "running") {
+        setTimeout(tick, 700);
+        return;
+      }
+      state.activeJob = null;
+      setBusy(false);
+      $("cancel-btn").hidden = true;
+      if (job.status === "done") {
+        onJobDone(job, kind);
+      } else if (job.status === "cancelled") {
+        $("job-status").textContent = "已取消";
+        $("job-status").className = "hint";
+      } else {
+        showError(job.error || "任务失败", job);
+      }
+    } catch (err) {
+      if (state.pollToken === token) showError(err.message);
+    }
+  }
+  tick();
+}
+
+async function onJobDone(job, kind) {
+  if (kind === "fetch") {
+    await loadTargets();
+    const result = job.result || {};
+    if (result.type != null) {
+      const target = state.targets.find(function (item) {
+        return item.type === result.type && item.oid === result.oid;
+      });
+      if (target) await selectTarget(target);
+    }
+    const stats = (job.result && job.result.stats) || {};
+    toast("抓取完成：根 " + (stats.roots_seen || 0) + " · 子 " + (stats.replies_seen || 0));
+    return;
+  }
+
+  if (kind === "classify") {
+    if (job.result && job.result.dry_run) {
+      const estimate = job.result.estimate || {};
+      appendLog("估算：待分类 " + (estimate.total || 0) + " 条 · " +
+        (estimate.batches || 0) + " 批 · 约 $" + Number(estimate.cost_usd || 0).toFixed(3));
+      toast("预计 " + (estimate.total || 0) + " 条，约 $" + Number(estimate.cost_usd || 0).toFixed(3));
+    } else {
+      const stats = (job.result && job.result.stats) || {};
+      appendLog("分类完成：" + (stats.classified || 0) + "/" + (stats.total || 0) +
+        " 条，失败批次 " + (stats.failed_batches || 0));
+      toast("分类完成：" + (stats.classified || 0) + " 条");
+      if (state.selected) {
+        const target = state.targets.find(function (item) {
+          return item.type === state.selected.type && item.oid === state.selected.oid;
+        });
+        if (target) await selectTarget(target);
+      }
+    }
+    return;
+  }
+
+  if (kind === "report") {
+    showReport(job.result || {});
+  }
+}
+
+function linkEl(text, href) {
+  const link = document.createElement("a");
+  link.textContent = text;
+  link.href = href;
+  link.target = "_blank";
+  link.rel = "noreferrer";
+  link.className = "link-btn";
+  return link;
+}
+
+function showReport(result) {
+  $("report-card").hidden = false;
+  const links = $("report-links");
+  links.textContent = "";
+  if (result.html) links.append(linkEl("新窗口打开", result.html));
+  if (result.png) links.append(linkEl("下载 PNG", result.png));
+  if (result.pdf) links.append(linkEl("下载 PDF", result.pdf));
+  $("report-warnings").textContent = (result.warnings || []).join(" ");
+  if (result.html) {
+    $("report-frame").src = result.html + "?t=" + Date.now();
+    $("report-card").scrollIntoView({ behavior: "smooth", block: "start" });
+    toast("报告已生成");
+  } else {
+    toast("报告生成失败");
+  }
+}
+
+async function startFetch() {
+  const url = $("url").value.trim();
+  if (!url) { toast("请输入视频/动态链接"); $("url").focus(); return; }
+  try {
+    const result = await post("/api/fetch", {
+      url: url,
+      limit: Math.max(0, num("limit")),
+      mode: $("mode").value,
+      depth: Math.max(1, num("depth")),
+      reply_cap: Math.max(0, num("reply-cap")),
+      reply_limit: Math.max(0, num("reply-limit")),
+      rate: Math.max(0.1, num("rate") || 1)
+    });
+    watchJob(result.job_id, "fetch");
+  } catch (err) {
+    showError(err.message);
+  }
+}
+
+async function startClassify(dryRun) {
+  if (!state.selected) { toast("先选择一个目标"); return; }
+  try {
+    const result = await post("/api/classify", {
+      type: state.selected.type,
+      oid: state.selected.oid,
+      provider: $("provider").value,
+      limit: Math.max(0, num("classify-limit")),
+      order: $("order").value,
+      force: $("force").checked,
+      dry_run: dryRun
+    });
+    watchJob(result.job_id, "classify");
+  } catch (err) {
+    showError(err.message);
+  }
+}
+
+async function startReport() {
+  if (!state.selected) { toast("先选择一个目标"); return; }
+  try {
+    const result = await post("/api/report", {
+      type: state.selected.type,
+      oid: state.selected.oid,
+      title: $("report-title").value.trim() || null,
+      anonymize: $("anonymize").checked,
+      png: $("png").checked,
+      pdf: $("pdf").checked
+    });
+    watchJob(result.job_id, "report");
+  } catch (err) {
+    showError(err.message);
+  }
+}
+
+$("fetch-btn").addEventListener("click", startFetch);
+$("url").addEventListener("keydown", function (event) {
+  if (event.key === "Enter") startFetch();
+});
+$("refresh-btn").addEventListener("click", loadTargets);
+$("cancel-btn").addEventListener("click", cancelJob);
+$("dry-run-btn").addEventListener("click", function () { startClassify(true); });
+$("classify-btn").addEventListener("click", function () { startClassify(false); });
+$("report-btn").addEventListener("click", startReport);
+
+renderSelected(null);
+loadConfig();
+loadTargets();
+</script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+# 本地凭证：绝对不要提交
+.env
+.env.*
+!.env.example
+
+# 仅本地参考的输入资料：API 文档、抓包（含真实 Cookie），不纳入版本管理
+bilibili_comment_api_docs/
+real_request_response_example/
+
+# 运行产物
+data/
+out/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+
+# OS
+.DS_Store

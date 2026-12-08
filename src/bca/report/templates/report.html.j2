@@ -1,0 +1,1293 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ report.title }} · 评论区成分分析</title>
+<style>
+  :root {
+    color-scheme: light;
+    --surface-1: #ffffff;
+    --surface-2: #f4f4f6;
+    --page: #f7f7f8;
+    --ink: #191919;
+    --ink-2: #666666;
+    --ink-3: #8a8a8a;
+    --grid: #e7e7e7;
+    --axis: #c2c2c2;
+    --border: rgba(11,11,11,0.10);
+    --series-1: #257de0;
+    --series-2: #f47230;
+    --series-3: #00b894;
+    --series-4: #f2a600;
+    --support: #257de0;
+    --oppose: #ec4647;
+    --neutral: #c2c2c2;
+    --shadow: 0 1px 2px rgba(11,11,11,0.04), 0 8px 24px rgba(11,11,11,0.05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --surface-1: #191919;
+      --surface-2: #232323;
+      --page: #0b0b0b;
+      --ink: #efefef;
+      --ink-2: #9c9c9c;
+      --ink-3: #7a7a7a;
+      --grid: #303030;
+      --axis: #474747;
+      --border: rgba(255,255,255,0.10);
+      --series-1: #338ced;
+      --series-2: #e76624;
+      --series-3: #00a888;
+      --series-4: #d28e05;
+      --support: #338ced;
+      --oppose: #eb6263;
+      --neutral: #5a5a5a;
+      --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 24px rgba(0,0,0,0.25);
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --surface-1: #191919;
+    --surface-2: #232323;
+    --page: #0b0b0b;
+    --ink: #efefef;
+    --ink-2: #9c9c9c;
+    --ink-3: #7a7a7a;
+    --grid: #303030;
+    --axis: #474747;
+    --border: rgba(255,255,255,0.10);
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-3: #00a888;
+    --series-4: #d28e05;
+    --support: #338ced;
+    --oppose: #eb6263;
+    --neutral: #5a5a5a;
+    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 24px rgba(0,0,0,0.25);
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font: 14px/1.65 system-ui, -apple-system, "Segoe UI", "PingFang SC", "Noto Sans SC", sans-serif;
+  }
+  a { color: var(--series-1); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .page { max-width: 1240px; margin: 0 auto; padding: 40px 24px 72px; }
+
+  .hero {
+    display: flex; justify-content: space-between; gap: 24px; align-items: flex-start;
+    padding-bottom: 24px; border-bottom: 1px solid var(--grid); margin-bottom: 18px;
+  }
+  .eyebrow { font-size: 12px; letter-spacing: .08em; color: var(--ink-2); text-transform: uppercase; }
+  h1 { font-size: 32px; line-height: 1.25; margin: 8px 0 10px; font-weight: 650; letter-spacing: -0.01em; }
+  .meta { margin: 0; color: var(--ink-2); }
+  .excerpt { margin: 12px 0 0; color: var(--ink-2); max-width: 860px; }
+  .hero-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  button {
+    font: inherit; color: var(--ink); background: var(--surface-1);
+    border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; cursor: pointer;
+  }
+  button:hover { background: var(--surface-2); }
+  :focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }
+
+  .kpis { display: grid; grid-template-columns: 1.4fr repeat(4, 1fr); gap: 12px; margin: 20px 0 16px; }
+  .stat {
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 14px;
+    padding: 16px 16px 14px; box-shadow: var(--shadow);
+  }
+  .stat-label { font-size: 12px; color: var(--ink-2); }
+  .stat-value { font-size: 28px; font-weight: 650; line-height: 1.2; margin-top: 4px; }
+  .hero-value { font-size: 48px; }
+  .stat-sub { font-size: 12px; color: var(--ink-2); margin-top: 4px; }
+
+  .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
+  .card {
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 16px;
+    padding: 18px 20px 16px; box-shadow: var(--shadow); min-width: 0;
+  }
+  .span-3 { grid-column: span 3; } .span-4 { grid-column: span 4; }
+  .span-5 { grid-column: span 5; } .span-6 { grid-column: span 6; }
+  .span-7 { grid-column: span 7; } .span-8 { grid-column: span 8; }
+  .span-12 { grid-column: span 12; }
+
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+  .card h2 { font-size: 16px; margin: 0; font-weight: 650; }
+  .card h3 { font-size: 14px; margin: 16px 0 6px; font-weight: 600; }
+  .chart { width: 100%; height: 300px; }
+  .chart.tall { height: 420px; }
+  .chart.short { height: 240px; }
+  .muted { color: var(--ink-2); }
+  .small { font-size: 12px; }
+  .mt8 { margin-top: 8px; } .mt16 { margin-top: 16px; }
+
+  .empty {
+    padding: 28px 12px; text-align: center; color: var(--ink-2);
+    background: var(--surface-2); border-radius: 12px;
+  }
+
+  .table-wrap { overflow: auto; }
+  table.data-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .data-table th {
+    text-align: left; color: var(--ink-2); font-weight: 600; padding: 6px 6px;
+    border-bottom: 1px solid var(--axis); white-space: nowrap;
+  }
+  .data-table td { padding: 7px 6px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+  .data-table tr:last-child td { border-bottom: none; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .msg { min-width: 220px; max-width: 460px; }
+  .tag {
+    display: inline-block; padding: 1px 6px; border-radius: 999px;
+    background: var(--surface-2); color: var(--ink-2); font-size: 11px; white-space: nowrap;
+  }
+
+  .seg-control { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .seg-control button { border: 0; border-radius: 0; padding: 4px 10px; font-size: 12px; background: transparent; }
+  .seg-control button[aria-pressed="true"] { background: var(--surface-2); font-weight: 650; }
+
+  .seg-track { display: flex; gap: 2px; height: 28px; background: var(--surface-2); border-radius: 8px; overflow: hidden; }
+  .seg {
+    display: flex; align-items: center; justify-content: center; color: #fff;
+    font-size: 11.5px; font-weight: 600; white-space: nowrap; overflow: hidden;
+  }
+  .c1 { background: var(--series-1); } .c2 { background: var(--series-2); }
+  .c3 { background: var(--series-3); } .c4 { background: var(--series-4); }
+  .seg.c4 { color: #0b0b0b; }
+
+  .stance-track {
+    display: flex; gap: 2px; height: 34px; background: var(--surface-2);
+    border-radius: 10px; overflow: hidden;
+  }
+  .stance-track .seg { font-size: 12.5px; }
+  .s-support { background: var(--support); color: #fff; }
+  .s-oppose { background: var(--oppose); color: #fff; }
+  .s-grey { background: var(--neutral); color: var(--ink); }
+  .badge {
+    display: inline-block; padding: 1px 6px; border-radius: 999px;
+    font-size: 11px; font-weight: 600; white-space: nowrap; margin-right: 4px;
+    vertical-align: 1px;
+  }
+  .badge.support { background: var(--support); color: #fff; }
+  .badge.oppose { background: var(--oppose); color: #fff; }
+  .badge.neutral { background: var(--neutral); color: var(--ink); }
+  .badge.off_topic, .badge.unclear {
+    background: var(--surface-2); color: var(--ink-2); border: 1px solid var(--border);
+  }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; font-size: 12px; color: var(--ink-2); }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+  .figure-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+  .figure { background: var(--surface-2); border-radius: 12px; padding: 12px; }
+  .figure .k { font-size: 11.5px; color: var(--ink-2); }
+  .figure .v { font-size: 20px; font-weight: 650; margin-top: 2px; }
+
+  .notes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .note { background: var(--surface-2); border-radius: 12px; padding: 14px 16px; }
+  .note h3 { margin: 0 0 4px; font-size: 13px; }
+  .note p { margin: 0; color: var(--ink-2); font-size: 12.5px; }
+
+  .footer {
+    margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--grid);
+    color: var(--ink-3); font-size: 12px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  body.export-mode details.details { display: none; }
+  body.export-mode .data-tables { display: none; }
+  body.export-mode .notes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  details.details { margin-top: 14px; }
+  details.details summary { cursor: pointer; color: var(--ink-2); font-size: 13px; }
+
+  @media (max-width: 1000px) {
+    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid > * { grid-column: span 12 !important; }
+    .hero { flex-direction: column; }
+    .notes { grid-template-columns: 1fr; }
+    h1 { font-size: 26px; }
+  }
+  @media print {
+    .no-print { display: none !important; }
+    body { background: #fff; }
+    .page { padding: 0; max-width: none; }
+    .card, .stat { box-shadow: none; break-inside: avoid; }
+    .grid { gap: 10px; }
+    @page { size: A3; margin: 10mm; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="hero">
+    <div>
+      <div class="eyebrow">评论区成分分析 · {{ report.generated_label }}</div>
+      <h1>{{ report.title }}</h1>
+      <p class="meta">
+        {% if report.target.author_name %}作者 {{ report.target.author_name }} · {% endif %}
+        {% if report.target.url %}<a href="{{ report.target.url }}" rel="noreferrer">{{ report.target.url }}</a> · {% endif %}
+        {{ report.overview.total|num }} 条评论 · {{ report.overview.unique_users|num }} 位评论者
+      </p>
+      {% if report.target.content_excerpt %}
+      <p class="excerpt">{{ report.target.content_excerpt }}</p>
+      {% endif %}
+    </div>
+    <div class="hero-actions no-print">
+      <button id="theme-toggle" type="button">深色</button>
+      <button type="button" onclick="window.print()">打印 / PDF</button>
+    </div>
+  </header>
+
+  <section class="kpis" aria-label="概览">
+    <div class="stat">
+      <div class="stat-label">评论总数</div>
+      <div class="stat-value hero-value">{{ report.overview.total|num }}</div>
+      <div class="stat-sub">根 {{ report.overview.roots|num }} · 子 {{ report.overview.replies|num }}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">去重评论者</div>
+      <div class="stat-value">{{ report.overview.unique_users|num }}</div>
+      <div class="stat-sub">不是观众总数</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">IP 属地覆盖</div>
+      <div class="stat-value">{{ report.overview.location_coverage|pct }}</div>
+      <div class="stat-sub">{{ report.location.located|num }} / {{ report.overview.total|num }} 条</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">平均评论长度</div>
+      <div class="stat-value">{{ report.overview.avg_length }}</div>
+      <div class="stat-sub">字 · 最长层级 {{ report.overview.max_depth }}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">复读评论占比</div>
+      <div class="stat-value">{{ report.duplicates.duplicate_ratio|pct }}</div>
+      <div class="stat-sub">{{ report.duplicates.duplicate_comments|num }} 条重复文案</div>
+    </div>
+  </section>
+
+  <main class="grid">
+
+    {% if report.stance.has_data %}
+    <article class="card span-4">
+      <div class="card-head">
+        <h2>评论立场 · 黑 / 白 / 灰</h2>
+        <span class="tag">AI 标注</span>
+      </div>
+      <div class="stance-track" role="img" aria-label="评论立场构成">
+        {% if report.stance.white > 0 %}
+        <div class="seg s-support" style="flex: {{ report.stance.white_ratio }} 1 0" title="白 {{ report.stance.white }} 条">
+          {% if report.stance.white_ratio >= 0.08 %}白 {{ report.stance.white_ratio|pct }}{% endif %}
+        </div>
+        {% endif %}
+        {% if report.stance.grey > 0 %}
+        <div class="seg s-grey" style="flex: {{ report.stance.grey_ratio }} 1 0" title="灰 {{ report.stance.grey }} 条">
+          {% if report.stance.grey_ratio >= 0.08 %}灰 {{ report.stance.grey_ratio|pct }}{% endif %}
+        </div>
+        {% endif %}
+        {% if report.stance.black > 0 %}
+        <div class="seg s-oppose" style="flex: {{ report.stance.black_ratio }} 1 0" title="黑 {{ report.stance.black }} 条">
+          {% if report.stance.black_ratio >= 0.08 %}黑 {{ report.stance.black_ratio|pct }}{% endif %}
+        </div>
+        {% endif %}
+      </div>
+      <div class="legend">
+        <span><i class="s-support"></i>白 {{ report.stance.white_ratio|pct }}（{{ report.stance.white }}）</span>
+        <span><i class="s-grey"></i>灰 {{ report.stance.grey_ratio|pct }}（{{ report.stance.grey }}）</span>
+        <span><i class="s-oppose"></i>黑 {{ report.stance.black_ratio|pct }}（{{ report.stance.black }}）</span>
+      </div>
+      <div class="figure-list">
+        <div class="figure"><div class="k">极化指数</div><div class="v">{{ "%.2f"|format(report.stance.polarization) }}</div></div>
+        <div class="figure"><div class="k">争议度</div><div class="v">{{ "%.2f"|format(report.stance.controversy) }}</div></div>
+        <div class="figure"><div class="k">平均置信度</div><div class="v">{{ report.stance.mean_confidence|pct }}</div></div>
+        <div class="figure"><div class="k">人工修正</div><div class="v">{{ report.stance.corrected }} 条</div></div>
+      </div>
+      <p class="small muted mt8">
+        白=支持作者/内容，黑=反对，灰=中性/无关/无法判断。
+        已分类 {{ report.stance.classified|num }} / {{ report.overview.total|num }} 条（{{ report.stance.coverage|pct }}）。
+        灰的细分：中性 {{ report.stance.counts.neutral }} · 无关 {{ report.stance.counts.off_topic }} · 无法判断 {{ report.stance.counts.unclear }}。
+        图表用蓝色=白、红色=黑、灰色=灰，避免纯黑白在深色模式下不可读；以文字标签为准。
+      </p>
+    </article>
+
+    <article class="card span-8">
+      <h2>立场地图</h2>
+      {% if report.stance.map_points %}
+      <div id="stance-map" class="chart tall" role="img" aria-label="各省评论净立场地图"></div>
+      <p class="small muted mt8">只显示已分类评论 ≥ 5 条的省份；颜色 =（白 − 黑）/ 已分类总数，越蓝越偏白，越红越偏黑，灰色为均衡。</p>
+      {% else %}
+      <div class="empty">已分类评论还不足以按省份比较（每个省至少 5 条）。</div>
+      {% endif %}
+    </article>
+
+    <article class="card span-8">
+      <h2>立场时间线</h2>
+      {% if report.stance.timeline_has_data %}
+      <div id="stance-timeline" class="chart short" role="img" aria-label="评论立场时间线"></div>
+      <p class="small muted mt8">只统计已分类评论；按{{ "小时" if report.timeline.bucket == "hour" else "天" }}聚合。</p>
+      {% else %}
+      <div class="empty">暂无带时间戳的分类结果。</div>
+      {% endif %}
+    </article>
+
+    <article class="card span-4">
+      <h2>高频标签</h2>
+      {% if report.stance.flags_top %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>标签</th><th class="num">次数</th></tr></thead>
+          <tbody>
+          {% for f in report.stance.flags_top %}
+            <tr><td>{{ f.name }}</td><td class="num">{{ f.count|num }}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty">没有标签数据。</div>
+      {% endif %}
+      <p class="small muted mt8">模型：{{ report.stance.models.keys()|join("、") or "未知" }}。AI 标注仅供参考，可用 <code>bca correct</code> 修正。</p>
+    </article>
+
+    <article class="card span-6">
+      <h2>白方代表评论</h2>
+      {% if report.stance.top_support %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>评论</th><th>用户</th><th class="num">赞</th><th class="num">置信</th></tr></thead>
+          <tbody>
+          {% for c in report.stance.top_support %}
+            <tr>
+              <td class="msg"><span class="badge support">白</span>{{ c.message }}<div class="small muted">{{ c.ctime_label }} · {{ c.location }}</div></td>
+              <td>{{ c.uname }}</td>
+              <td class="num">{{ c.like|num }}</td>
+              <td class="num">{{ c.confidence|pct }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty">没有白方样本。</div>
+      {% endif %}
+    </article>
+
+    <article class="card span-6">
+      <h2>黑方代表评论</h2>
+      {% if report.stance.top_oppose %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>评论</th><th>用户</th><th class="num">赞</th><th class="num">置信</th></tr></thead>
+          <tbody>
+          {% for c in report.stance.top_oppose %}
+            <tr>
+              <td class="msg"><span class="badge oppose">黑</span>{{ c.message }}<div class="small muted">{{ c.ctime_label }} · {{ c.location }}</div></td>
+              <td>{{ c.uname }}</td>
+              <td class="num">{{ c.like|num }}</td>
+              <td class="num">{{ c.confidence|pct }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty">没有黑方样本。</div>
+      {% endif %}
+    </article>
+    {% else %}
+    <article class="card span-12">
+      <h2>评论立场 · 黑 / 白 / 灰</h2>
+      <div class="empty">尚未分类。运行 <code>bca classify --latest --db &lt;db&gt; --provider deepseek</code>；没有 API key 时可先用 <code>--provider mock</code> 看流程。</div>
+    </article>
+    {% endif %}
+
+    <article class="card span-8">
+      <div class="card-head">
+        <h2>IP 属地 · 中国</h2>
+        <div class="seg-control no-print" role="group" aria-label="地图口径">
+          <button type="button" data-map-metric="value" aria-pressed="true">条数</button>
+          <button type="button" data-map-metric="users" aria-pressed="false">人数</button>
+        </div>
+      </div>
+      {% if report.location.china_map %}
+      <div id="china-map" class="chart tall" role="img" aria-label="中国各省评论条数地图"></div>
+      <p class="small muted mt8">颜色深浅表示评论条数或去重人数；点击“人数”切换口径。省份为评论发送时的 IP 属地。</p>
+      {% else %}
+      <div class="empty">没有中国省份的 IP 属地数据。{% if not report.location.has_location %}需要登录 Cookie，且评论需在 2022-07-25 之后。{% endif %}</div>
+      {% endif %}
+    </article>
+
+    <article class="card span-4">
+      <h2>省份 Top 10</h2>
+      {% if report.location.top_provinces %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>省份</th><th class="num">评论</th><th class="num">人数</th><th class="num">占比</th></tr></thead>
+          <tbody>
+          {% for p in report.location.top_provinces[:10] %}
+            <tr><td>{{ p.name }}</td><td class="num">{{ p.comments|num }}</td><td class="num">{{ p.users|num }}</td><td class="num">{{ p.share|pct }}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="small muted mt8">占比分母为有属地数据的 {{ report.location.located|num }} 条评论。</p>
+      {% else %}
+      <div class="empty">暂无数据</div>
+      {% endif %}
+    </article>
+
+    <article class="card span-8">
+      <div class="card-head">
+        <h2>IP 属地 · 海外</h2>
+        <div class="seg-control no-print" role="group" aria-label="地图口径">
+          <button type="button" data-map-metric="value" aria-pressed="true">条数</button>
+          <button type="button" data-map-metric="users" aria-pressed="false">人数</button>
+        </div>
+      </div>
+      {% if report.location.world_map %}
+      <div id="world-map" class="chart tall" role="img" aria-label="世界各国家/地区评论条数地图"></div>
+      <p class="small muted mt8">仅显示海外国家/地区；中国各省在左侧地图中展示。</p>
+      {% else %}
+      <div class="empty">没有海外属地样本。</div>
+      {% endif %}
+    </article>
+
+    <article class="card span-4">
+      <h2>海外 Top 10</h2>
+      {% if report.location.top_countries %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>国家/地区</th><th class="num">评论</th><th class="num">人数</th><th class="num">占比</th></tr></thead>
+          <tbody>
+          {% for c in report.location.top_countries[:10] %}
+            <tr><td>{{ c.name }}</td><td class="num">{{ c.comments|num }}</td><td class="num">{{ c.users|num }}</td><td class="num">{{ c.share|pct }}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="small muted mt8">海外占全部有属地评论的 {{ report.location.overseas_ratio|pct }}。</p>
+      {% else %}
+      <div class="empty">暂无数据</div>
+      {% endif %}
+    </article>
+
+    <article class="card span-8">
+      <div class="card-head">
+        <h2>热词</h2>
+        <span class="tag">jieba 分词 · 已过滤停用词</span>
+      </div>
+      {% if report.words.top_words %}
+      <div id="word-cloud" class="chart tall" role="img" aria-label="评论热词词云"></div>
+      <p class="small muted mt8">词云用于感受话题，准确计数以右侧表格为准；@、URL、表情转义和标点已清理。</p>
+      {% else %}
+      <div class="empty">没有可统计的文本。</div>
+      {% endif %}
+    </article>
+
+    <article class="card span-4">
+      <h2>热词 Top 15</h2>
+      {% if report.words.top_words %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>词</th><th class="num">次数</th></tr></thead>
+          <tbody>
+          {% for w in report.words.top_words[:15] %}
+            <tr><td>{{ w.word }}</td><td class="num">{{ w.count|num }}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <h3>表情 / emoji Top 10</h3>
+      {% if report.words.top_emotes %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>表情</th><th class="num">次数</th></tr></thead>
+          <tbody>
+          {% for e in report.words.top_emotes[:10] %}
+            <tr><td>{{ e.text }}</td><td class="num">{{ e.count|num }}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="small muted">没有表情样本。</p>
+      {% endif %}
+      {% else %}
+      <div class="empty">暂无数据</div>
+      {% endif %}
+    </article>
+
+    <article class="card span-4">
+      <h2>用户等级</h2>
+      {% if report.users.levels %}
+      <div id="level-chart" class="chart" role="img" aria-label="评论者等级分布"></div>
+      {% else %}
+      <div class="empty">暂无数据</div>
+      {% endif %}
+    </article>
+
+    <article class="card span-4">
+      <h2>性别 / 会员 / 互动</h2>
+      {% if report.users.sex %}
+      {% set sex_colors = ['c1', 'c2', 'c3', 'c4'] %}
+      <div class="seg-track" role="img" aria-label="评论者性别构成">
+        {% for s in report.users.sex %}
+          {% if s.count > 0 %}
+          <div class="seg {{ sex_colors[loop.index0 % 4] }}" style="width: {{ (s.share * 100)|round(2) }}%" title="{{ s.name }} {{ s.share|pct }}（{{ s.count|num }} 条）">
+            {% if s.share >= 0.08 %}{{ s.name }} {{ s.share|pct }}{% endif %}
+          </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+      <div class="legend">
+        {% for s in report.users.sex %}
+          {% if s.count > 0 %}<span><i class="{{ sex_colors[loop.index0 % 4] }}"></i>{{ s.name }} {{ s.share|pct }}</span>{% endif %}
+        {% endfor %}
+      </div>
+      {% endif %}
+      <div class="figure-list">
+        <div class="figure"><div class="k">大会员评论占比</div><div class="v">{{ report.users.vip_ratio|pct }}</div></div>
+        <div class="figure"><div class="k">官方认证评论占比</div><div class="v">{{ report.users.official_ratio|pct }}</div></div>
+        <div class="figure"><div class="k">关注了 UP 主</div><div class="v">{{ report.users.following_up_ratio|pct }}</div></div>
+        <div class="figure"><div class="k">UP 主点赞过</div><div class="v">{{ report.users.up_liked|num }} 条</div></div>
+      </div>
+      <p class="small muted mt8">性别为 B 站资料自填，很多用户选择“保密”；会员/关注状态以评论接口返回为准。</p>
+    </article>
+
+    <article class="card span-4">
+      <h2>粉丝牌成分 Top 10</h2>
+      {% if report.users.medal_top %}
+      <div id="medal-chart" class="chart" role="img" aria-label="评论者粉丝牌 Top 10"></div>
+      <p class="small muted mt8">按去重人数排序；粉丝牌是“查成分”最直接的公开信号，但不代表全部立场。</p>
+      {% else %}
+      <div class="empty">没有粉丝牌数据。</div>
+      {% endif %}
+    </article>
+
+    <article class="card span-8">
+      <h2>评论时间线</h2>
+      {% if report.timeline.points %}
+      <div id="timeline-chart" class="chart" role="img" aria-label="评论时间线"></div>
+      <p class="small muted mt8">
+        按{{ "小时" if report.timeline.bucket == "hour" else "天" }}聚合，堆叠显示根评论与子评论；
+        时间范围为 {{ report.overview.first_label }} 至 {{ report.overview.last_label }}（Asia/Shanghai）。
+      </p>
+      {% else %}
+      <div class="empty">没有可用的评论时间。</div>
+      {% endif %}
+    </article>
+
+    <article class="card span-4">
+      <h2>时间特征</h2>
+      <div class="figure-list">
+        <div class="figure"><div class="k">首条评论</div><div class="v" style="font-size:15px">{{ report.overview.first_label }}</div></div>
+        <div class="figure"><div class="k">末条评论</div><div class="v" style="font-size:15px">{{ report.overview.last_label }}</div></div>
+      </div>
+      <h3>评论量峰值</h3>
+      {% if report.timeline.peaks %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>时间</th><th class="num">评论</th></tr></thead>
+          <tbody>
+          {% for p in report.timeline.peaks %}
+            <tr><td>{{ p.full }}</td><td class="num">{{ p.total|num }}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="small muted">暂无峰值。</p>
+      {% endif %}
+    </article>
+
+    <article class="card span-4">
+      <h2>回复层级</h2>
+      {% if report.depth.items %}
+      <div id="depth-chart" class="chart short" role="img" aria-label="回复层级分布"></div>
+      <p class="small muted mt8">层级由 parent 链还原；B 站接口返回的是扁平回复列表。</p>
+      {% else %}
+      <div class="empty">暂无数据</div>
+      {% endif %}
+    </article>
+
+    <article class="card span-4">
+      <h2>复读 / 刷屏</h2>
+      {% if report.duplicates.top %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>文案</th><th class="num">次数</th><th class="num">人数</th></tr></thead>
+          <tbody>
+          {% for d in report.duplicates.top[:8] %}
+            <tr><td class="msg">{{ d.text }}</td><td class="num">{{ d.count|num }}</td><td class="num">{{ d.users|num }}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="small muted mt8">精确重复（忽略空白和标点）；近似重复/水军评分在 M4。</p>
+      {% else %}
+      <div class="empty">没有明显复读。</div>
+      {% endif %}
+    </article>
+
+    <article class="card span-4">
+      <h2>UP 主互动</h2>
+      <div class="figure-list">
+        <div class="figure"><div class="k">UP 主点赞过的评论</div><div class="v">{{ report.users.up_liked|num }}</div></div>
+        <div class="figure"><div class="k">UP 主回复过的评论</div><div class="v">{{ report.users.up_replied|num }}</div></div>
+        <div class="figure"><div class="k">带粉丝牌的评论</div><div class="v">{{ report.users.medal_ratio|pct }}</div></div>
+        <div class="figure"><div class="k">官方认证评论</div><div class="v">{{ report.users.official_comments|num }}</div></div>
+      </div>
+      <p class="small muted mt8">UP 主互动来自 up_action 字段，只能反映接口返回的点赞/回复标记。</p>
+    </article>
+
+    <article class="card span-6">
+      <h2>高赞评论 Top 10</h2>
+      {% if report.top_liked %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>评论</th><th>用户</th><th class="num">赞</th><th class="num">回复</th></tr></thead>
+          <tbody>
+          {% for c in report.top_liked %}
+            <tr>
+              <td class="msg">{% if c.stance %}<span class="badge {{ c.stance }}">{{ c.stance|stance_label }}</span>{% endif %}{{ c.message }}<div class="small muted">{{ c.ctime_label }} · {{ c.location }} · L{{ c.level if c.level is not none else "?" }}</div></td>
+              <td>{{ c.uname }}</td>
+              <td class="num">{{ c.like|num }}</td>
+              <td class="num">{{ c.replies|num }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty">暂无数据</div>
+      {% endif %}
+    </article>
+
+    <article class="card span-6">
+      <h2>高回复评论 Top 10</h2>
+      {% if report.top_replied %}
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>评论</th><th>用户</th><th class="num">回复</th><th class="num">赞</th></tr></thead>
+          <tbody>
+          {% for c in report.top_replied %}
+            <tr>
+              <td class="msg">{% if c.stance %}<span class="badge {{ c.stance }}">{{ c.stance|stance_label }}</span>{% endif %}{{ c.message }}<div class="small muted">{{ c.ctime_label }} · {{ c.location }} · 第 {{ c.depth }} 层</div></td>
+              <td>{{ c.uname }}</td>
+              <td class="num">{{ c.replies|num }}</td>
+              <td class="num">{{ c.like|num }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty">暂无数据</div>
+      {% endif %}
+    </article>
+
+    <article class="card span-12">
+      <h2>方法与局限</h2>
+      <div class="notes">
+        {% for n in report.notes %}
+        <div class="note"><h3>{{ n.title }}</h3><p>{{ n.body }}</p></div>
+        {% endfor %}
+      </div>
+    </article>
+
+    <article class="card span-12 data-tables">
+      <h2>完整数据表</h2>
+      <p class="small muted">图表是入口，表格是可核对、可复制的数据视图。</p>
+
+      <details class="details" open>
+        <summary>省份 / 国家</summary>
+        <div class="table-wrap mt8">
+          <table class="data-table">
+            <thead><tr><th>省份</th><th class="num">评论</th><th class="num">人数</th><th class="num">占比</th></tr></thead>
+            <tbody>
+            {% for p in report.location.top_provinces %}
+              <tr><td>{{ p.name }}</td><td class="num">{{ p.comments|num }}</td><td class="num">{{ p.users|num }}</td><td class="num">{{ p.share|pct }}</td></tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% if report.location.top_countries %}
+        <div class="table-wrap mt16">
+          <table class="data-table">
+            <thead><tr><th>国家/地区</th><th class="num">评论</th><th class="num">人数</th><th class="num">占比</th></tr></thead>
+            <tbody>
+            {% for c in report.location.top_countries %}
+              <tr><td>{{ c.name }}</td><td class="num">{{ c.comments|num }}</td><td class="num">{{ c.users|num }}</td><td class="num">{{ c.share|pct }}</td></tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% endif %}
+      </details>
+
+      <details class="details">
+        <summary>热词 / 表情</summary>
+        <div class="table-wrap mt8">
+          <table class="data-table">
+            <thead><tr><th>词</th><th class="num">次数</th></tr></thead>
+            <tbody>
+            {% for w in report.words.top_words[:50] %}
+              <tr><td>{{ w.word }}</td><td class="num">{{ w.count|num }}</td></tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% if report.words.top_emotes %}
+        <div class="table-wrap mt16">
+          <table class="data-table">
+            <thead><tr><th>表情</th><th class="num">次数</th></tr></thead>
+            <tbody>
+            {% for e in report.words.top_emotes[:30] %}
+              <tr><td>{{ e.text }}</td><td class="num">{{ e.count|num }}</td></tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% endif %}
+      </details>
+
+      {% if report.stance.has_data %}
+      <details class="details">
+        <summary>立场 / 标签</summary>
+        <div class="table-wrap mt8">
+          <table class="data-table">
+            <thead><tr><th>立场</th><th class="num">条数</th><th class="num">占已分类</th></tr></thead>
+            <tbody>
+              <tr><td>白（支持）</td><td class="num">{{ report.stance.white|num }}</td><td class="num">{{ report.stance.white_ratio|pct }}</td></tr>
+              <tr><td>灰（中性）</td><td class="num">{{ report.stance.counts.neutral|num }}</td><td class="num">{{ (report.stance.counts.neutral / report.stance.classified)|pct if report.stance.classified else "0.0%" }}</td></tr>
+              <tr><td>灰（无关）</td><td class="num">{{ report.stance.counts.off_topic|num }}</td><td class="num">{{ (report.stance.counts.off_topic / report.stance.classified)|pct if report.stance.classified else "0.0%" }}</td></tr>
+              <tr><td>灰（无法判断）</td><td class="num">{{ report.stance.counts.unclear|num }}</td><td class="num">{{ (report.stance.counts.unclear / report.stance.classified)|pct if report.stance.classified else "0.0%" }}</td></tr>
+              <tr><td>黑（反对）</td><td class="num">{{ report.stance.black|num }}</td><td class="num">{{ report.stance.black_ratio|pct }}</td></tr>
+            </tbody>
+          </table>
+        </div>
+        {% if report.stance.flags_top %}
+        <div class="table-wrap mt16">
+          <table class="data-table">
+            <thead><tr><th>标签</th><th class="num">次数</th></tr></thead>
+            <tbody>
+            {% for f in report.stance.flags_top %}
+              <tr><td>{{ f.name }}</td><td class="num">{{ f.count|num }}</td></tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% endif %}
+      </details>
+      {% endif %}
+
+      <details class="details">
+        <summary>等级 / 粉丝牌 / 重复文案</summary>
+        <div class="table-wrap mt8">
+          <table class="data-table">
+            <thead><tr><th>等级</th><th class="num">评论</th><th class="num">占比</th></tr></thead>
+            <tbody>
+            {% for l in report.users.levels %}
+              <tr><td>{{ l.level }}</td><td class="num">{{ l.count|num }}</td><td class="num">{{ l.share|pct }}</td></tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% if report.users.medal_top %}
+        <div class="table-wrap mt16">
+          <table class="data-table">
+            <thead><tr><th>粉丝牌</th><th class="num">人数</th><th class="num">评论</th></tr></thead>
+            <tbody>
+            {% for m in report.users.medal_top %}
+              <tr><td>{{ m.name }}</td><td class="num">{{ m.users|num }}</td><td class="num">{{ m.comments|num }}</td></tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% endif %}
+        {% if report.duplicates.top %}
+        <div class="table-wrap mt16">
+          <table class="data-table">
+            <thead><tr><th>重复文案</th><th class="num">次数</th><th class="num">人数</th></tr></thead>
+            <tbody>
+            {% for d in report.duplicates.top %}
+              <tr><td class="msg">{{ d.text }}</td><td class="num">{{ d.count|num }}</td><td class="num">{{ d.users|num }}</td></tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% endif %}
+      </details>
+    </article>
+
+  </main>
+
+  <footer class="footer">
+    <span>由 bili-comment-lens 生成 · 数据快照 {{ report.generated_label }}</span>
+    <span>{% if report.anonymize %}已匿名化用户名{% else %}评论者昵称来自公开评论接口{% endif %}</span>
+  </footer>
+</div>
+
+<script>{{ echarts_js | safe }}</script>
+<script>{{ wordcloud_js | safe }}</script>
+<script>
+const REPORT = {{ report_json | safe }};
+const CHINA_GEO = {{ china_geo | safe }};
+const WORLD_GEO = {{ world_geo | safe }};
+
+function escapeHtml(value) {
+  return String(value == null ? "" : value).replace(/[&<>"']/g, function (ch) {
+    return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[ch];
+  });
+}
+
+(function () {
+  echarts.registerMap("china", CHINA_GEO);
+  echarts.registerMap("world", WORLD_GEO);
+
+  const root = document.documentElement;
+  const charts = [];
+  const fmt = new Intl.NumberFormat("zh-CN");
+  let mapMetric = "value";
+  let started = false;
+
+  function storedTheme() {
+    try { return localStorage.getItem("bca-theme"); } catch (e) { return null; }
+  }
+  function persistTheme(theme) {
+    try { localStorage.setItem("bca-theme", theme); } catch (e) {}
+  }
+  const initial = storedTheme();
+  if (initial === "light" || initial === "dark") root.dataset.theme = initial;
+
+  function effectiveTheme() {
+    if (root.dataset.theme === "light" || root.dataset.theme === "dark") return root.dataset.theme;
+    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+
+  function P() {
+    const dark = effectiveTheme() === "dark";
+    return dark ? {
+      surface: "#191919", surface2: "#232323", ink: "#efefef", ink2: "#9c9c9c",
+      grid: "#303030", axis: "#474747", border: "rgba(255,255,255,0.10)",
+      series1: "#338ced", series2: "#e76624", series3: "#00a888",
+      support: "#338ced", oppose: "#eb6263", neutral: "#5a5a5a", neutralLine: "#8a8a8a",
+      blues: ["#0e3d7e", "#1757ac", "#257de0", "#519ced", "#9dc8f7"]
+    } : {
+      surface: "#ffffff", surface2: "#f4f4f6", ink: "#191919", ink2: "#666666",
+      grid: "#e7e7e7", axis: "#c2c2c2", border: "rgba(11,11,11,0.10)",
+      series1: "#257de0", series2: "#f47230", series3: "#00b894",
+      support: "#257de0", oppose: "#ec4647", neutral: "#c2c2c2", neutralLine: "#9c9c9c",
+      blues: ["#cce3fd", "#84b9f3", "#338ced", "#1b64be", "#0e3d7e"]
+    };
+  }
+
+  function mount(id, option) {
+    const el = document.getElementById(id);
+    if (!el) return null;
+    const chart = echarts.init(el);
+    chart.setOption(option);
+    charts.push(chart);
+    return chart;
+  }
+
+  function clearCharts() {
+    while (charts.length) {
+      const chart = charts.pop();
+      chart.dispose();
+    }
+  }
+
+  function barOption(items, labelKey, valueKey, p, opts) {
+    opts = opts || {};
+    const labels = items.map(function (d) { return String(d[labelKey]); });
+    const values = items.map(function (d) { return Number(d[valueKey] || 0); });
+    const suffix = opts.suffix || "";
+    const left = opts.left || 96;
+    return {
+      animationDuration: 350,
+      grid: { left: left, right: 58, top: 8, bottom: 22 },
+      tooltip: {
+        trigger: "axis", axisPointer: { type: "shadow" },
+        backgroundColor: p.surface, borderColor: p.border, textStyle: { color: p.ink },
+        formatter: function (params) {
+          const i = params[0].dataIndex;
+          const d = items[i];
+          return "<b>" + escapeHtml(d[labelKey]) + "</b><br/>" +
+            fmt.format(Number(d[valueKey] || 0)) + " " + escapeHtml(suffix);
+        }
+      },
+      xAxis: {
+        type: "value", axisLine: { show: false }, axisTick: { show: false },
+        splitLine: { lineStyle: { color: p.grid } },
+        axisLabel: { color: p.ink2, formatter: function (v) { return fmt.format(v); } }
+      },
+      yAxis: {
+        type: "category", data: labels.slice().reverse(),
+        axisLine: { show: false }, axisTick: { show: false },
+        axisLabel: { color: p.ink2, width: left - 16, overflow: "truncate" }
+      },
+      series: [{
+        type: "bar", data: values.slice().reverse(), barMaxWidth: 22,
+        itemStyle: { color: p.series1, borderRadius: [0, 4, 4, 0] },
+        label: {
+          show: true, position: "right", color: p.ink2, fontSize: 11,
+          formatter: function (x) { return fmt.format(x.value); }
+        }
+      }]
+    };
+  }
+
+  function mapOption(data, mapName, p, zoom, showTopLabels) {
+    const metric = mapMetric;
+    const values = data.map(function (d) { return Number(d[metric] || 0); });
+    const max = Math.max.apply(null, [1].concat(values));
+    const topNames = new Set(
+      data.slice()
+        .sort(function (a, b) { return Number(b[metric] || 0) - Number(a[metric] || 0); })
+        .slice(0, 8)
+        .map(function (d) { return d.name; })
+    );
+    return {
+      tooltip: {
+        trigger: "item",
+        backgroundColor: p.surface, borderColor: p.border, textStyle: { color: p.ink },
+        formatter: function (params) {
+          const d = params.data || {};
+          const label = d.zhLabel || params.name;
+          return "<b>" + escapeHtml(label) + "</b><br/>评论 " +
+            fmt.format(Number(d.comments || 0)) + " 条<br/>人数 " +
+            fmt.format(Number(d.users || 0));
+        }
+      },
+      visualMap: {
+        min: 0, max: max, left: 10, bottom: 8, calculable: true,
+        itemWidth: 12, itemHeight: 96, text: ["高", "低"],
+        textStyle: { color: p.ink2 },
+        inRange: { color: p.blues }
+      },
+      series: [{
+        type: "map", map: mapName, roam: false, zoom: zoom,
+        left: 0, right: 0, top: 10, bottom: 10,
+        label: { show: false },
+        labelLayout: { hideOverlap: true },
+        itemStyle: { areaColor: p.surface2, borderColor: p.border, borderWidth: 0.6 },
+        emphasis: {
+          label: { show: true, color: p.ink, fontSize: 11 },
+          itemStyle: { areaColor: p.series2 }
+        },
+        select: { disabled: true },
+        data: data.map(function (d) {
+          const value = Number(d[metric] || 0);
+          return {
+            name: d.name,
+            value: value,
+            users: Number(d.users || 0),
+            comments: Number(d.value || 0),
+            zhLabel: d.label,
+            label: {
+              show: !!showTopLabels && value > 0 && topNames.has(d.name),
+              formatter: d.label,
+              fontSize: 9,
+              color: p.ink,
+              textBorderColor: p.surface,
+              textBorderWidth: 2
+            }
+          };
+        })
+      }]
+    };
+  }
+
+  function renderChina() {
+    if (!REPORT.location.china_map.length) return;
+    mount("china-map", mapOption(REPORT.location.china_map, "china", P(), 1.15, true));
+  }
+
+  function renderWorld() {
+    if (!REPORT.location.world_map.length) return;
+    mount("world-map", mapOption(REPORT.location.world_map, "world", P(), 0.95, false));
+  }
+
+  function renderWords() {
+    if (!REPORT.words.top_words.length) return;
+    const p = P();
+    mount("word-cloud", {
+      tooltip: {
+        backgroundColor: p.surface, borderColor: p.border, textStyle: { color: p.ink },
+        formatter: function (params) {
+          return "<b>" + escapeHtml(params.name) + "</b><br/>出现 " +
+            fmt.format(params.value) + " 次";
+        }
+      },
+      series: [{
+        type: "wordCloud", shape: "circle", left: "center", top: "center",
+        width: "96%", height: "92%", sizeRange: [14, 52], rotationRange: [0, 0],
+        gridSize: 6, drawOutOfBound: false,
+        textStyle: {
+          fontFamily: 'system-ui, -apple-system, "Segoe UI", "PingFang SC", sans-serif',
+          color: p.series1, fontWeight: 500
+        },
+        emphasis: { textStyle: { color: p.series2 } },
+        data: REPORT.words.top_words.map(function (w) {
+          return { name: w.word, value: w.count };
+        })
+      }]
+    });
+  }
+
+  function renderLevels() {
+    if (!REPORT.users.levels.length) return;
+    mount("level-chart", barOption(REPORT.users.levels, "level", "count", P(), { suffix: "条", left: 56 }));
+  }
+
+  function renderMedals() {
+    if (!REPORT.users.medal_top.length) return;
+    mount("medal-chart", barOption(REPORT.users.medal_top, "name", "users", P(), { suffix: "人", left: 96 }));
+  }
+
+  function renderTimeline() {
+    const pts = REPORT.timeline.points;
+    if (!pts.length) return;
+    const p = P();
+    const showSymbol = pts.length <= 2;
+    mount("timeline-chart", {
+      animationDuration: 350,
+      color: [p.series1, p.series2],
+      tooltip: {
+        trigger: "axis", backgroundColor: p.surface, borderColor: p.border,
+        textStyle: { color: p.ink },
+        axisPointer: { type: "line", lineStyle: { color: p.axis } }
+      },
+      legend: { top: 0, textStyle: { color: p.ink2 }, itemWidth: 12, itemHeight: 8 },
+      grid: { left: 48, right: 24, top: 30, bottom: 30 },
+      xAxis: {
+        type: "category", boundaryGap: false, data: pts.map(function (x) { return x.label; }),
+        axisLine: { lineStyle: { color: p.axis } }, axisTick: { show: false },
+        axisLabel: {
+          color: p.ink2, hideOverlap: true,
+          interval: Math.max(0, Math.floor(pts.length / 8))
+        }
+      },
+      yAxis: {
+        type: "value", splitLine: { lineStyle: { color: p.grid } },
+        axisLabel: { color: p.ink2, formatter: function (v) { return fmt.format(v); } }
+      },
+      series: [
+        {
+          name: "根评论", type: "line", stack: "total", data: pts.map(function (x) { return x.roots; }),
+          symbol: showSymbol ? "circle" : "none", symbolSize: 6,
+          lineStyle: { width: 2 }, areaStyle: { opacity: 0.10 }, emphasis: { focus: "series" }
+        },
+        {
+          name: "子评论", type: "line", stack: "total", data: pts.map(function (x) { return x.replies; }),
+          symbol: showSymbol ? "circle" : "none", symbolSize: 6,
+          lineStyle: { width: 2 }, areaStyle: { opacity: 0.10 }, emphasis: { focus: "series" }
+        }
+      ]
+    });
+  }
+
+  function renderDepth() {
+    if (!REPORT.depth.items.length) return;
+    mount("depth-chart", barOption(REPORT.depth.items, "label", "count", P(), { suffix: "条", left: 84 }));
+  }
+
+  function stanceMapOption(data, p) {
+    const topNames = new Set(
+      data.slice()
+        .sort(function (a, b) { return Number(b.total || 0) - Number(a.total || 0); })
+        .slice(0, 8)
+        .map(function (d) { return d.name; })
+    );
+    return {
+      tooltip: {
+        trigger: "item",
+        backgroundColor: p.surface, borderColor: p.border, textStyle: { color: p.ink },
+        formatter: function (params) {
+          const d = params.data || {};
+          if (!d.zhLabel) return escapeHtml(params.name);
+          const net = Number(d.value || 0);
+          return "<b>" + escapeHtml(d.zhLabel) + "</b><br/>白 " +
+            fmt.format(Number(d.support || 0)) + " · 灰 " +
+            fmt.format(Number(d.grey || 0)) + " · 黑 " +
+            fmt.format(Number(d.oppose || 0)) + "<br/>净立场 " +
+            (net > 0 ? "+" : "") + net.toFixed(2);
+        }
+      },
+      visualMap: {
+        type: "piecewise", left: 10, bottom: 8, itemWidth: 12, itemHeight: 12,
+        textStyle: { color: p.ink2 },
+        pieces: [
+          { min: 0.2, label: "偏白", color: p.support },
+          { min: -0.2, max: 0.2, label: "均衡", color: p.neutral },
+          { max: -0.2, label: "偏黑", color: p.oppose }
+        ]
+      },
+      series: [{
+        type: "map", map: "china", roam: false, zoom: 1.15,
+        left: 0, right: 0, top: 10, bottom: 10,
+        label: { show: false },
+        labelLayout: { hideOverlap: true },
+        itemStyle: { areaColor: p.surface2, borderColor: p.border, borderWidth: 0.6 },
+        emphasis: {
+          label: { show: true, color: p.ink, fontSize: 11 },
+          itemStyle: { areaColor: p.series2 }
+        },
+        select: { disabled: true },
+        data: data.map(function (d) {
+          return {
+            name: d.name,
+            value: Number(d.net || 0),
+            zhLabel: d.label,
+            support: Number(d.support || 0),
+            oppose: Number(d.oppose || 0),
+            grey: Number(d.grey || 0),
+            total: Number(d.total || 0),
+            label: {
+              show: topNames.has(d.name),
+              formatter: d.label,
+              fontSize: 9,
+              color: p.ink,
+              textBorderColor: p.surface,
+              textBorderWidth: 2
+            }
+          };
+        })
+      }]
+    };
+  }
+
+  function renderStanceMap() {
+    if (!REPORT.stance || !REPORT.stance.map_points || !REPORT.stance.map_points.length) return;
+    mount("stance-map", stanceMapOption(REPORT.stance.map_points, P()));
+  }
+
+  function renderStanceTimeline() {
+    if (!REPORT.stance || !REPORT.stance.timeline_has_data) return;
+    const pts = REPORT.timeline.points;
+    if (!pts.length) return;
+    const p = P();
+    const showSymbol = pts.length <= 2;
+    mount("stance-timeline", {
+      animationDuration: 350,
+      color: [p.support, p.neutralLine, p.oppose],
+      tooltip: {
+        trigger: "axis", backgroundColor: p.surface, borderColor: p.border,
+        textStyle: { color: p.ink },
+        axisPointer: { type: "line", lineStyle: { color: p.axis } }
+      },
+      legend: { top: 0, textStyle: { color: p.ink2 }, itemWidth: 12, itemHeight: 8 },
+      grid: { left: 48, right: 24, top: 30, bottom: 30 },
+      xAxis: {
+        type: "category", boundaryGap: false, data: pts.map(function (x) { return x.label; }),
+        axisLine: { lineStyle: { color: p.axis } }, axisTick: { show: false },
+        axisLabel: {
+          color: p.ink2, hideOverlap: true,
+          interval: Math.max(0, Math.floor(pts.length / 8))
+        }
+      },
+      yAxis: {
+        type: "value", splitLine: { lineStyle: { color: p.grid } },
+        axisLabel: { color: p.ink2, formatter: function (v) { return fmt.format(v); } }
+      },
+      series: [
+        {
+          name: "白", type: "line", stack: "stance",
+          data: pts.map(function (x) { return x.support || 0; }),
+          symbol: showSymbol ? "circle" : "none", symbolSize: 6,
+          lineStyle: { width: 2 }, areaStyle: { opacity: 0.10 }, emphasis: { focus: "series" }
+        },
+        {
+          name: "灰", type: "line", stack: "stance",
+          data: pts.map(function (x) { return x.grey || 0; }),
+          symbol: showSymbol ? "circle" : "none", symbolSize: 6,
+          lineStyle: { width: 2 }, areaStyle: { opacity: 0.10 }, emphasis: { focus: "series" }
+        },
+        {
+          name: "黑", type: "line", stack: "stance",
+          data: pts.map(function (x) { return x.oppose || 0; }),
+          symbol: showSymbol ? "circle" : "none", symbolSize: 6,
+          lineStyle: { width: 2 }, areaStyle: { opacity: 0.10 }, emphasis: { focus: "series" }
+        }
+      ]
+    });
+  }
+
+  function updateMapButtons() {
+    document.querySelectorAll("[data-map-metric]").forEach(function (btn) {
+      btn.setAttribute("aria-pressed", btn.getAttribute("data-map-metric") === mapMetric ? "true" : "false");
+    });
+  }
+
+  function updateThemeButton() {
+    const btn = document.getElementById("theme-toggle");
+    if (btn) btn.textContent = effectiveTheme() === "dark" ? "浅色" : "深色";
+  }
+
+  function renderAll() {
+    clearCharts();
+    renderStanceMap();
+    renderStanceTimeline();
+    renderChina();
+    renderWorld();
+    renderWords();
+    renderLevels();
+    renderMedals();
+    renderTimeline();
+    renderDepth();
+    updateMapButtons();
+    updateThemeButton();
+    window.__REPORT_READY__ = true;
+  }
+
+  document.querySelectorAll("[data-map-metric]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      mapMetric = btn.getAttribute("data-map-metric") || "value";
+      renderAll();
+    });
+  });
+
+  const themeBtn = document.getElementById("theme-toggle");
+  if (themeBtn) {
+    themeBtn.addEventListener("click", function () {
+      const next = effectiveTheme() === "dark" ? "light" : "dark";
+      root.dataset.theme = next;
+      persistTheme(next);
+      renderAll();
+    });
+  }
+
+  if (window.matchMedia) {
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    if (media.addEventListener) {
+      media.addEventListener("change", function () {
+        if (!root.dataset.theme) renderAll();
+      });
+    }
+  }
+
+  let resizeTimer = null;
+  window.addEventListener("resize", function () {
+    if (resizeTimer) clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+      charts.forEach(function (chart) { chart.resize(); });
+    }, 150);
+  });
+
+  function start() {
+    if (started) return;
+    started = true;
+    renderAll();
+  }
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(start);
+  } else {
+    setTimeout(start, 50);
+  }
+})();
+</script>
+</body>
+</html>

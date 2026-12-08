@@ -1,4 +1,4 @@
-"""Local FastAPI UI for bili-comment-lens."""
+"""Local FastAPI UI for bilibili-comments-analysis."""
 
 from __future__ import annotations
 
@@ -144,7 +144,7 @@ def create_app(db_path: str | Path) -> FastAPI:
     db = str(db_path)
     index_path = Path(__file__).with_name("index.html")
 
-    app = FastAPI(title="评论区透视镜", docs_url=None, redoc_url=None)
+    app = FastAPI(title="b站评论区成分分析器", docs_url=None, redoc_url=None)
 
     @app.get("/")
     def index() -> FileResponse:

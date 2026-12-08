@@ -38,7 +38,7 @@ wheels = [
 ]
 
 [[package]]
-name = "bili-comment-lens"
+name = "bilibili-comments-analysis"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [

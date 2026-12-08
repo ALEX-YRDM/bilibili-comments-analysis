@@ -28,7 +28,7 @@ from bca.store.db import Store
 
 app = typer.Typer(
     add_completion=False,
-    help="B 站视频/动态评论区成分分析。",
+    help="b站评论区成分分析器：视频/动态评论区成分分析。",
     no_args_is_help=True,
 )
 console = Console()

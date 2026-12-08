@@ -1,7 +1,7 @@
 [project]
-name = "bili-comment-lens"
+name = "bilibili-comments-analysis"
 version = "0.1.0"
-description = "Bilibili video/dynamic comment section composition analysis"
+description = "b站评论区成分分析器 · Bilibili video/dynamic comment section composition analysis"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [

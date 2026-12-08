@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ report.title }} · 评论区成分分析</title>
+<title>{{ report.title }} · b站评论区成分分析器</title>
 <style>
   :root {
     color-scheme: light;
@@ -223,7 +223,7 @@
 
   <header class="hero">
     <div>
-      <div class="eyebrow">评论区成分分析 · {{ report.generated_label }}</div>
+      <div class="eyebrow">b站评论区成分分析器 · {{ report.generated_label }}</div>
       <h1>{{ report.title }}</h1>
       <p class="meta">
         {% if report.target.author_name %}作者 {{ report.target.author_name }} · {% endif %}
@@ -825,7 +825,7 @@
   </main>
 
   <footer class="footer">
-    <span>由 bili-comment-lens 生成 · 数据快照 {{ report.generated_label }}</span>
+    <span>由 bilibili-comments-analysis 生成 · 数据快照 {{ report.generated_label }}</span>
     <span>{% if report.anonymize %}已匿名化用户名{% else %}评论者昵称来自公开评论接口{% endif %}</span>
   </footer>
 </div>

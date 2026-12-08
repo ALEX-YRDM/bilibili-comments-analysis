@@ -1,4 +1,4 @@
-# bili-comment-lens（评论区透视镜）
+# bilibili-comments-analysis（b站评论区成分分析器）
 
 对 B 站**视频 / 动态**评论区做成分分析的本地工具。
 

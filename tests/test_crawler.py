@@ -105,7 +105,7 @@ async def test_crawl_roots_and_replies() -> None:
             FakeClient(root_pages, reply_pages),  # type: ignore[arg-type]
             store,
             target,
-            CrawlConfig(mode="time", limit=10, depth=2, reply_cap=100, reply_limit=100),
+            CrawlConfig(mode="time", limit=10, with_replies=True, reply_cap=100, reply_limit=100),
         )
         stats = await crawler.run()
 
@@ -155,7 +155,7 @@ async def test_resumed_complete_run_does_not_mark_earlier_roots_deleted() -> Non
             client,  # type: ignore[arg-type]
             store,
             target,
-            CrawlConfig(mode="time", limit=10, depth=1, resume=True),
+            CrawlConfig(mode="time", limit=10, resume=True),
         )
         stats = await crawler.run()
         assert stats.complete is True
@@ -191,7 +191,7 @@ async def test_fresh_complete_run_marks_missing_roots_deleted() -> None:
             client,  # type: ignore[arg-type]
             store,
             target,
-            CrawlConfig(mode="time", limit=10, depth=1),
+            CrawlConfig(mode="time", limit=10),
         )
         stats = await crawler.run()
         assert stats.complete is True
@@ -226,7 +226,7 @@ async def test_resume_uses_saved_offset() -> None:
             client,  # type: ignore[arg-type]
             store,
             target,
-            CrawlConfig(mode="time", limit=10, depth=1, resume=True),
+            CrawlConfig(mode="time", limit=10, resume=True),
         )
         stats = await crawler.run()
         assert stats.roots_seen == 1

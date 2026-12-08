@@ -214,12 +214,12 @@
       <div class="options">
         <div class="field"><label>根评论上限</label><input id="limit" type="number" min="0" value="2000" /></div>
         <div class="field"><label>排序</label><select id="mode"><option value="hot">最热</option><option value="time">最新</option></select></div>
-        <div class="field"><label>深度</label><input id="depth" type="number" min="1" value="1" /></div>
+        <div class="field"><label>子评论</label><select id="with-replies"><option value="0">不抓</option><option value="1">抓取</option></select></div>
         <div class="field"><label>每 root 子评论上限</label><input id="reply-cap" type="number" min="0" value="100" /></div>
         <div class="field"><label>子评论总上限</label><input id="reply-limit" type="number" min="0" value="2000" /></div>
         <div class="field"><label>请求速率 / 秒</label><input id="rate" type="number" min="0.1" step="0.1" value="1.0" /></div>
       </div>
-      <p class="hint">深度 ≥2 才会抓子评论；增量跟踪建议排序选“最新”。</p>
+      <p class="hint">选择“抓取子评论”后，每 root 上限防止单个高回复 root 吃掉全部预算，总上限控制整体成本；0=不抓。实际层级会从父评论自动还原。增量跟踪建议排序选“最新”。</p>
     </details>
     <p class="hint" id="config-hint"></p>
   </section>
@@ -687,7 +687,7 @@ async function startFetch() {
       url: url,
       limit: Math.max(0, num("limit")),
       mode: $("mode").value,
-      depth: Math.max(1, num("depth")),
+      with_replies: $("with-replies").value === "1",
       reply_cap: Math.max(0, num("reply-cap")),
       reply_limit: Math.max(0, num("reply-limit")),
       rate: Math.max(0.1, num("rate") || 1)

@@ -115,7 +115,7 @@ class FetchRequest(BaseModel):
     url: str = Field(min_length=1, max_length=2000)
     limit: int = Field(default=2000, ge=0)
     mode: Literal["hot", "time"] = "hot"
-    depth: int = Field(default=1, ge=1, le=20)
+    with_replies: bool = False
     reply_cap: int = Field(default=100, ge=0)
     reply_limit: int = Field(default=2000, ge=0)
     rate: float = Field(default=1.0, gt=0, le=10)
@@ -181,7 +181,7 @@ def create_app(db_path: str | Path) -> FastAPI:
                 url,
                 limit=req.limit,
                 mode=req.mode,
-                depth=req.depth,
+                with_replies=req.with_replies,
                 reply_cap=req.reply_cap,
                 reply_limit=req.reply_limit,
                 rate=req.rate,

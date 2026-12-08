@@ -76,7 +76,7 @@ async def _run_fetch(
     oid: int | None,
     limit: int,
     mode: str,
-    depth: int,
+    with_replies: bool,
     reply_cap: int,
     reply_limit: int,
     resume: bool,
@@ -118,9 +118,9 @@ async def _run_fetch(
             crawl_config = CrawlConfig(
                 mode=mode,
                 limit=None if limit == 0 else limit,
-                depth=max(1, depth),
+                with_replies=with_replies,
                 reply_cap=max(0, reply_cap),
-                reply_limit=0 if depth < 2 else (None if reply_limit == 0 else reply_limit),
+                reply_limit=reply_limit if with_replies else 0,
                 resume=resume,
                 keep_raw=keep_raw,
             )
@@ -139,7 +139,7 @@ async def _run_fetch(
                 )
                 progress.start()
                 tasks["roots"] = progress.add_task("根评论", total=None)
-                if crawl_config.depth >= 2 and crawl_config.reply_limit != 0:
+                if crawl_config.with_replies and crawl_config.reply_limit != 0:
                     tasks["replies"] = progress.add_task(
                         "子评论",
                         total=crawl_config.reply_limit,
@@ -175,12 +175,14 @@ def fetch(
     ),
     limit: int = typer.Option(2000, "--limit", "-l", help="根评论上限；0=不限。"),
     mode: str = typer.Option("hot", "--mode", "-m", help="hot=最热，time=最新。"),
-    depth: int = typer.Option(1, "--depth", "-d", help="分析深度；>=2 才抓子评论。"),
+    with_replies: bool = typer.Option(
+        False, "--with-replies", help="抓取子评论；用 --reply-cap/--reply-limit 控制成本。"
+    ),
     reply_cap: int = typer.Option(
-        100, "--reply-cap", help="每个根评论最多抓多少条子评论。"
+        100, "--reply-cap", help="每个根评论最多抓多少条子评论；仅 --with-replies 时生效；0=不抓。"
     ),
     reply_limit: int = typer.Option(
-        2000, "--reply-limit", help="子评论总上限；0=不抓。"
+        2000, "--reply-limit", help="子评论总上限；仅 --with-replies 时生效；0=不抓。"
     ),
     resume: bool = typer.Option(False, "--resume", help="从上次游标继续。"),
     rate: float = typer.Option(1.0, "--rate", help="每秒请求数，建议 <=1.5。"),
@@ -202,8 +204,8 @@ def fetch(
         raise typer.BadParameter("--type 和 --oid 需要同时提供")
     if not ref.strip() and type_ is None:
         raise typer.BadParameter("请提供 URL，或同时提供 --type/--oid")
-    if limit < 0 or reply_cap < 0 or reply_limit < 0 or depth < 1:
-        raise typer.BadParameter("--limit/--reply-cap/--reply-limit 不能为负，--depth 至少为 1")
+    if limit < 0 or reply_cap < 0 or reply_limit < 0:
+        raise typer.BadParameter("--limit/--reply-cap/--reply-limit 不能为负")
 
     db_path = db or default_db_path()
     cookie_value = (cookie or env_cookie()).strip()
@@ -216,7 +218,7 @@ def fetch(
                 oid=oid,
                 limit=limit,
                 mode=mode.lower(),
-                depth=depth,
+                with_replies=with_replies,
                 reply_cap=reply_cap,
                 reply_limit=reply_limit,
                 resume=resume,
@@ -741,8 +743,15 @@ def watch(
     duration: str = typer.Option("0", "--duration", help="总时长，0=直到 Ctrl+C。"),
     rounds: int = typer.Option(0, "--rounds", help="轮数，0=不限；测试可用 2。"),
     limit: int = typer.Option(30, "--limit", help="每轮抓多少根评论（最新在前）。"),
-    depth: int = typer.Option(1, "--depth", help="子评论深度；watch 默认只看根评论。"),
-    reply_limit: int = typer.Option(0, "--reply-limit", help="每轮子评论上限；默认 0。"),
+    with_replies: bool = typer.Option(
+        False, "--with-replies", help="同时抓子评论；watch 默认只看根评论。"
+    ),
+    reply_cap: int = typer.Option(
+        100, "--reply-cap", help="每个 root 的子评论上限；仅 --with-replies 时生效；0=不抓。"
+    ),
+    reply_limit: int = typer.Option(
+        0, "--reply-limit", help="每轮子评论上限；仅 --with-replies 时生效；0=不抓。"
+    ),
     rate: float = typer.Option(1.0, "--rate", help="每秒请求数。"),
     db: Path | None = typer.Option(None, "--db", help="SQLite 路径。"),
     cookie: str | None = typer.Option(None, "--cookie", help="直接传 Cookie。"),
@@ -754,8 +763,8 @@ def watch(
     duration_sec = _parse_duration(duration)
     if interval_sec <= 0:
         raise typer.BadParameter("--interval 必须大于 0")
-    if rounds < 0 or limit < 1 or depth < 1 or reply_limit < 0:
-        raise typer.BadParameter("--rounds/--limit/--depth/--reply-limit 参数不合法")
+    if rounds < 0 or limit < 1 or reply_cap < 0 or reply_limit < 0:
+        raise typer.BadParameter("--rounds/--limit/--reply-cap/--reply-limit 参数不合法")
 
     db_path = db or default_db_path()
     cookie_value = (cookie or env_cookie()).strip()
@@ -820,9 +829,9 @@ def watch(
                     CrawlConfig(
                         mode="time",
                         limit=limit,
-                        depth=depth,
-                        reply_cap=0,
-                        reply_limit=0 if depth < 2 else reply_limit,
+                        with_replies=with_replies,
+                        reply_cap=reply_cap,
+                        reply_limit=reply_limit if with_replies else 0,
                     ),
                 )
                 try:

@@ -40,7 +40,7 @@ async def fetch_target(
     *,
     limit: int = 2000,
     mode: str = "hot",
-    depth: int = 1,
+    with_replies: bool = False,
     reply_cap: int = 100,
     reply_limit: int = 2000,
     rate: float = 1.0,
@@ -79,9 +79,9 @@ async def fetch_target(
                 CrawlConfig(
                     mode=mode,
                     limit=None if limit == 0 else limit,
-                    depth=depth,
+                    with_replies=with_replies,
                     reply_cap=reply_cap,
-                    reply_limit=0 if depth < 2 else reply_limit,
+                    reply_limit=reply_limit if with_replies else 0,
                 ),
                 on_progress=progress,
             )

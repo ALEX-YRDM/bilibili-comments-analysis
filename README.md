@@ -67,14 +67,14 @@ uv run bca serve --db data/demo.db --open
 ```bash
 # 动态
 uv run bca fetch "https://t.bilibili.com/1279158775411900416" \
-  --limit 2000 --mode hot --depth 1
+  --limit 2000 --mode hot
 
 # 视频（BV/av 都支持）
 uv run bca fetch "https://www.bilibili.com/video/BV1xx411c7mD" \
   --limit 5000 --mode time
 
 # 抓根评论 + 子评论（子评论总上限 2000，每个 root 最多 100 条）
-uv run bca fetch "<url>" --depth 2 --reply-limit 2000 --reply-cap 100
+uv run bca fetch "<url>" --with-replies --reply-limit 2000 --reply-cap 100
 
 # 中断后继续
 uv run bca fetch "<url>" --resume
@@ -92,14 +92,16 @@ uv run bca watch --latest --db data/bca.db --interval 1s --rounds 2 --limit 5
 |---|---|---|
 | `--limit/-l` | 2000 | **根评论**上限；`0` = 不限 |
 | `--mode/-m` | hot | `hot`=最热（mode=3），`time`=最新（mode=2） |
-| `--depth/-d` | 1 | 1=只看根评论；>=2 才抓子评论 |
-| `--reply-cap` | 100 | 每个根评论最多抓多少条子评论 |
-| `--reply-limit` | 2000 | 子评论总上限；`0`=不抓 |
+| `--with-replies` | off | 抓取子评论；不加则只抓根评论 |
+| `--reply-cap` | 100 | 每个根评论最多抓多少条子评论；仅 `--with-replies` 时生效；`0`=不抓 |
+| `--reply-limit` | 2000 | 子评论总上限；仅 `--with-replies` 时生效；`0`=不抓 |
 | `--resume` | off | 从上次游标继续 |
 | `--rate` | 1.0 | 每秒请求数；建议 <=1.5 |
 | `--keep-raw` | off | 保存每条评论的原始 JSON（体积大） |
 
-**关于"递归层数"：** B 站返回的子评论是同一个 root 下的**扁平列表**，层级靠 `parent` 还原。抓 depth=2 和 depth=5 的请求成本几乎一样，真正控制成本的是 `--reply-cap` / `--reply-limit`；`--depth` 主要影响分析和展示时保留到第几层。
+**关于"递归层数"：** B 站子评论接口返回同一 root 下的**扁平列表**，没有“只取 N 层”的参数；层级靠 `parent` 还原。因此不需要也不提供 `--depth`：默认只抓根评论，加 `--with-replies` 才抓子评论。抓 2 层和 5 层的请求成本一样，真正控制成本的是 `--reply-cap` / `--reply-limit`；报告里的“回复层级”会自动统计实际深度。
+
+**关于子评论上限：** `--reply-cap` 是每个 root 的硬上限，`--reply-limit` 是所有 root 的总预算。默认 100 是为了避免单个高回复 root 吃掉全部请求；看整体氛围时 100~300 通常够用，想深挖某条 root 再单独调高。子评论接口按时间返回，cap 取到的是前 N 条，不是按赞排序。`--reply-cap 0` 表示不抓子评论，不是无限。
 
 **关于采样：** `hot` 模式偏向高赞/可见/有争议的评论，`time` 模式偏向最新。两者都不是观众随机样本。做"整体氛围"时建议用 `time` 模式并明确样本量；做"神评"时用 `hot`。
 
@@ -208,7 +210,7 @@ uv run bca targets
 - `first_seen_at` / `last_seen_at` 记录评论生命周期；`runs` 表保留每一轮抓取。
 - `bca watch` 按时间序（mode=time，最新在前）反复抓第一页，适合跟踪实时新增评论和点赞变化。
 - 删除检测只在**完整翻到 `is_end` 且 mode=time 的非 resume 运行**里做，且只标根评论；watch 单轮有 `--limit`、resume 只覆盖尾段，都不会误标删除。
-- 子评论默认不随 watch 抓取（新回复通常挂在旧 root 下）；需要时加 `--depth 2 --reply-limit N`。
+- 子评论默认不随 watch 抓取（新回复通常挂在旧 root 下）；需要时加 `--with-replies --reply-limit N --reply-cap N`。
 - `--resume` 会从上次游标继续；已经抓过的子评论 root 不会重复抓（除非尚未抓完）。
 
 ## 开发

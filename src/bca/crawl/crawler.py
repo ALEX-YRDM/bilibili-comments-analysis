@@ -22,7 +22,7 @@ ProgressCb = Callable[[str, int, int | None], None]
 class CrawlConfig:
     mode: str = "hot"  # hot | time
     limit: int | None = 2000  # root comments; None = unlimited
-    depth: int = 1
+    with_replies: bool = False
     reply_cap: int = 100  # per root
     reply_limit: int | None = 2000  # all replies; 0 = skip
     resume: bool = False
@@ -32,8 +32,6 @@ class CrawlConfig:
         self.mode = self.mode.lower()
         if self.mode not in {"hot", "time"}:
             raise ValueError("mode must be 'hot' or 'time'")
-        if self.depth < 1:
-            raise ValueError("depth must be >= 1")
         if self.reply_cap < 0:
             raise ValueError("reply_cap must be >= 0")
         if self.reply_limit is not None and self.reply_limit < 0:
@@ -116,7 +114,7 @@ class Crawler:
 
         try:
             await self._fetch_roots(stats)
-            if self.config.depth >= 2 and self.config.reply_limit != 0:
+            if self.config.with_replies and self.config.reply_limit != 0:
                 await self._fetch_replies(stats)
 
             self.store.recompute_depths(self.target.oid, self.target.type)
